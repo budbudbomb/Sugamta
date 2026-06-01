@@ -23,7 +23,7 @@ export default function Sidebar({ activeScreen, setActiveScreen, collapsed, setC
     },
     {
       id: 'vehicle-acquisition',
-      title: 'Vehicle Acquisition',
+      title: 'Vehicle Requisition',
       icon: 'pi pi-car',
       description: 'Departmental & private logs'
     },
@@ -47,15 +47,15 @@ export default function Sidebar({ activeScreen, setActiveScreen, collapsed, setC
     },
     {
       id: 'fuel-station',
-      title: 'Fuel Station Appt.',
+      title: 'Fuel Station Mapping',
       icon: 'pi pi-map-marker',
       description: 'Assign fuel stations block wise'
     },
     {
       id: 'fuel-billing',
-      title: 'Fuel Billing & Logs',
+      title: 'Billing & Settlement',
       icon: 'pi pi-wallet',
-      description: 'Log fillings & amount due'
+      description: 'Fuel, rent & dues settlement'
     }
   ];
 

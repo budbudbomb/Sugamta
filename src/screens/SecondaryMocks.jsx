@@ -33,9 +33,9 @@ export function SectorOfficerAppointment({ onNext }) {
   });
 
   const blocks = [
-    { label: 'Janpad Panchayat Sarangpur', value: 'Sarangpur' },
-    { label: 'Janpad Panchayat Pachore', value: 'Pachore' },
-    { label: 'Janpad Panchayat Rajgarh', value: 'Rajgarh' }
+    { label: 'Sarangpur', value: 'Sarangpur' },
+    { label: 'Pachore', value: 'Pachore' },
+    { label: 'Rajgarh', value: 'Rajgarh' }
   ];
 
   // Dynamic Sector State Mock Data
@@ -184,7 +184,7 @@ export function SectorOfficerAppointment({ onNext }) {
             {/* Conditional Block Selection dropdown */}
             {electionType === 'Panchayat' && (
               <div className="field col-12 md:col-6 animate-fade-in">
-                <label className="font-semibold text-sm text-slate-600 block mb-2">Block (Janpad Panchayat)</label>
+                <label className="font-semibold text-sm text-slate-600 block mb-2">Block</label>
                 <Dropdown 
                   value={block} 
                   options={blocks} 
@@ -452,8 +452,8 @@ export function VehicleAcquisition({ onNext }) {
         const sectorName = `Sector 0${s}`;
         const officerName = officers[(bIdx + s) % officers.length];
         
-        // 1 to 2 routes per sector
-        const numRoutes = 1 + ((bIdx + s) % 2); 
+        // 4 to 5 routes per sector
+        const numRoutes = 4 + ((bIdx + s) % 2);
         for (let r = 1; r <= numRoutes; r++) {
           const v = vehicles[(bIdx + s + r) % vehicles.length];
           // Prefill some routes as already secured to demonstrate glowing segments
@@ -704,8 +704,8 @@ export function VehicleAcquisition({ onNext }) {
       {/* Top Header Panel */}
       <div className="col-12 flex align-items-center justify-content-between mb-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Acquisition Portal</h2>
-          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Dhar District RTO Portal • Register and authorize municipal, departmental, or private requisitioned vehicles.</p>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Requisition</h2>
+          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">District RTO Portal • Register and authorize municipal, departmental, or private requisitioned vehicles.</p>
         </div>
         <Button label="Download District Report" icon="pi pi-download" className="p-button-outlined" onClick={handleDownload} />
       </div>
@@ -721,19 +721,13 @@ export function VehicleAcquisition({ onNext }) {
           <div className="flex align-items-center justify-content-between">
             <div className="flex align-items-center gap-2">
               <span className="w-2.5 h-2.5 border-circle bg-indigo-500 inline-block animate-pulse" style={{ width: '8px', height: '8px', background: '#6366f1' }}></span>
-              <span className="font-extrabold text-xs uppercase tracking-widest text-slate-700" style={{ color: '#475569' }}>Dhar District Control Node</span>
+              <span className="font-extrabold text-base uppercase tracking-widest text-slate-700" style={{ color: '#475569' }}>Select Block</span>
             </div>
-            <span 
-              className="text-10px font-extrabold border-round-pill px-3 py-1 border-1 border-indigo-100 bg-indigo-50 text-indigo-700 animate-fade-in"
-              style={{ background: '#f5f3ff', color: '#4f46e5', borderColor: '#ddd6fe', border: '1px solid #ddd6fe' }}
-            >
-              13 Administrative Blocks Mapped
-            </span>
           </div>
           
-          <div 
-            className="flex gap-2 overflow-x-auto pb-2 px-1 hide-scrollbar" 
-            style={{ 
+          <div
+            className="flex gap-3 overflow-x-auto pb-2 px-1 hide-scrollbar"
+            style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
               borderBottom: '1px solid #f1f5f9'
@@ -742,54 +736,80 @@ export function VehicleAcquisition({ onNext }) {
             {blocks.map((block) => {
               const isActive = selectedBlock === block;
               const blockSectors = getBlockSectorsList(block);
-              
+
+              // Geometry for the sector arc-ring that wraps around the circle
+              const ringSize = 70;
+              const radius = 31;
+              const circumference = 2 * Math.PI * radius;
+              const segCount = blockSectors.length || 1;
+              const gap = 5; // arc-length gap between segments
+              const segArc = circumference / segCount;
+              const dash = Math.max(segArc - gap, 1);
+
               return (
                 <button
                   key={block}
-                  className="p-3 border-none cursor-pointer border-round-xl transition-all flex-shrink-0 flex flex-column justify-content-between text-left"
+                  className="border-none cursor-pointer bg-transparent transition-all flex-shrink-0 flex flex-column align-items-center gap-2 p-1"
                   onClick={() => { setSelectedBlock(block); }}
-                  style={{ 
-                    outline: 'none',
-                    width: '160px',
-                    height: '80px',
-                    background: isActive ? 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' : '#f8fafc',
-                    boxShadow: isActive ? '0 8px 20px rgba(99, 102, 241, 0.2)' : 'none',
-                    border: isActive ? '1px solid #6366f1' : '1px solid #e2e8f0',
-                    transform: isActive ? 'translateY(-1px)' : 'none',
-                    color: isActive ? '#ffffff' : '#334155'
-                  }}
+                  style={{ outline: 'none', width: '84px' }}
+                  title={`${block} • ${blockSectors.length} Sectors`}
                 >
-                  <div className="flex flex-column gap-0.5 w-full">
-                    <span className="font-extrabold text-xs flex align-items-center gap-2" style={{ color: isActive ? '#ffffff' : '#334155' }}>
-                      <i className={`pi ${isActive ? 'pi-map-marker text-white animate-bounce' : 'pi-map text-slate-400'} text-xs`} style={{ marginRight: '6px' }}></i>
-                      {block} Block
-                    </span>
-                    <span className="text-10px font-semibold" style={{ color: isActive ? '#c7d2fe' : '#64748b' }}>
-                      {blockSectors.length} Sectors
-                    </span>
-                  </div>
+                  {/* Circular block button with sector arc-ring wrapped around it */}
+                  <span
+                    className="relative flex align-items-center justify-content-center transition-all"
+                    style={{ width: `${ringSize}px`, height: `${ringSize}px`, flexShrink: 0 }}
+                  >
+                    {/* Sector arc-ring */}
+                    <svg
+                      width={ringSize}
+                      height={ringSize}
+                      viewBox={`0 0 ${ringSize} ${ringSize}`}
+                      style={{ position: 'absolute', top: 0, left: 0, transform: 'rotate(-90deg)' }}
+                    >
+                      {blockSectors.map((secName, i) => {
+                        const isSecured = isSectorSecuredInBlock(block, secName);
+                        return (
+                          <circle
+                            key={secName}
+                            cx={ringSize / 2}
+                            cy={ringSize / 2}
+                            r={radius}
+                            fill="none"
+                            stroke={isSecured ? '#10b981' : '#cbd5e1'}
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={-i * segArc}
+                            style={{ transition: 'stroke 0.3s ease' }}
+                          />
+                        );
+                      })}
+                    </svg>
 
-                  {/* Segmented sector track built directly into the tab button */}
-                  <div className="flex gap-1.5 w-full mt-0.5" style={{ height: '5px' }}>
-                    {blockSectors.map((secName) => {
-                      const isSecured = isSectorSecuredInBlock(block, secName);
-                      return (
-                        <div
-                          key={secName}
-                          className="flex-1 border-round-sm"
-                          style={{
-                            height: '100%',
-                            background: isSecured 
-                              ? '#10b981' 
-                              : isActive ? 'rgba(255, 255, 255, 0.25)' : '#cbd5e1',
-                            boxShadow: isSecured ? '0 0 6px rgba(16, 185, 129, 0.5)' : 'none',
-                            transition: 'all 0.3s ease'
-                          }}
-                          title={`${secName}: ${isSecured ? 'Secured' : 'Pending'}`}
-                        />
-                      );
-                    })}
-                  </div>
+                    {/* Inner letter circle */}
+                    <span
+                      className="flex align-items-center justify-content-center border-circle font-extrabold transition-all"
+                      style={{
+                        width: '52px',
+                        height: '52px',
+                        fontSize: '18px',
+                        background: isActive ? 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' : '#f8fafc',
+                        boxShadow: isActive ? '0 6px 16px rgba(99, 102, 241, 0.25)' : 'none',
+                        border: isActive ? '2px solid #818cf8' : '2px solid #e2e8f0',
+                        color: isActive ? '#ffffff' : '#475569'
+                      }}
+                    >
+                      {block.charAt(0)}
+                    </span>
+                  </span>
+
+                  {/* Block name (without the word "Block") */}
+                  <span
+                    className="font-extrabold text-10px white-space-nowrap"
+                    style={{ color: isActive ? '#4f46e5' : '#334155' }}
+                  >
+                    {block}
+                  </span>
                 </button>
               );
             })}
@@ -797,38 +817,58 @@ export function VehicleAcquisition({ onNext }) {
         </div>
 
         {/* Ledger Header and Status Tab Pills */}
-        <div className="flex flex-column gap-2 mt-2">
-          
-          <div className="flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-            <div className="flex align-items-center gap-2">
-              <i className="pi pi-list text-indigo-600 text-xl"></i>
-              <h3 className="m-0 font-bold text-slate-800 text-lg">Administrative Vehicle Requirements ledger</h3>
-            </div>
-            <span className="bg-indigo-100 text-indigo-700 px-2.5 py-1 border-round-xl text-xs font-bold shadow-2xs">
-              {filteredReqs.length} Mapped
+        <div className="flex flex-column gap-3 mt-3">
+
+          {/* Title row */}
+          <div className="flex align-items-center gap-3">
+            <span
+              className="flex align-items-center justify-content-center border-round-lg flex-shrink-0"
+              style={{ width: '40px', height: '40px', background: '#eef2ff', color: '#4f46e5', border: '1px solid #e0e7ff' }}
+            >
+              <i className="pi pi-list text-lg"></i>
             </span>
+            <div className="flex flex-column">
+              <h3 className="m-0 font-bold text-slate-800 text-lg" style={{ lineHeight: '1.2' }}>
+                Administrative Vehicle Requirements Ledger
+              </h3>
+              <span className="text-xs font-medium" style={{ color: '#94a3b8' }}>
+                Manage and authorize vehicle requisitions across all sectors
+              </span>
+            </div>
           </div>
 
-          {/* Dynamic Filter Pills */}
-          <div className="flex gap-2 bg-slate-100/60 p-1.5 border-round-xl border-1 border-slate-200" style={{ width: 'fit-content' }}>
-            <span
-              className={`px-3 py-1.5 border-round-lg text-xs font-bold cursor-pointer transition-all ${statusFilter === 'All' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-              onClick={() => { setStatusFilter('All'); }}
-            >
-              All Routes ({blockReqs.length})
-            </span>
-            <span
-              className={`px-3 py-1.5 border-round-lg text-xs font-bold cursor-pointer transition-all ${statusFilter === 'Pending' ? 'bg-white text-red-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-              onClick={() => { setStatusFilter('Pending'); }}
-            >
-              Awaiting Requisition ({blockReqs.filter(r => r.status === 'Pending').length})
-            </span>
-            <span
-              className={`px-3 py-1.5 border-round-lg text-xs font-bold cursor-pointer transition-all ${statusFilter === 'Secured' ? 'bg-white text-green-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-              onClick={() => { setStatusFilter('Secured'); }}
-            >
-              Secured ({blockReqs.filter(r => r.status === 'Secured').length})
-            </span>
+          {/* Segmented Filter Control */}
+          <div
+            className="inline-flex align-items-center gap-1 p-1 border-round-xl border-1 border-slate-200"
+            style={{ width: 'fit-content', background: '#f8fafc' }}
+          >
+            {[
+              { key: 'All', label: 'All Routes', count: blockReqs.length, active: 'text-indigo-700', dot: '#6366f1' },
+              { key: 'Pending', label: 'Awaiting Requisition', count: blockReqs.filter(r => r.status === 'Pending').length, active: 'text-red-600', dot: '#ef4444' },
+              { key: 'Secured', label: 'Secured', count: blockReqs.filter(r => r.status === 'Secured').length, active: 'text-green-600', dot: '#10b981' }
+            ].map((f) => {
+              const isActive = statusFilter === f.key;
+              return (
+                <span
+                  key={f.key}
+                  className={`flex align-items-center gap-2 px-3 py-2 border-round-lg text-xs font-bold cursor-pointer transition-all white-space-nowrap ${isActive ? `bg-white ${f.active} shadow-sm` : 'text-slate-500 hover:text-slate-800'}`}
+                  onClick={() => { setStatusFilter(f.key); }}
+                >
+                  <span className="border-circle flex-shrink-0" style={{ width: '7px', height: '7px', background: isActive ? f.dot : '#cbd5e1' }}></span>
+                  {f.label}
+                  <span
+                    className="flex align-items-center justify-content-center border-round-pill text-10px font-extrabold"
+                    style={{
+                      minWidth: '20px', height: '18px', padding: '0 6px',
+                      background: isActive ? '#eef2ff' : '#e2e8f0',
+                      color: isActive ? '#4f46e5' : '#64748b'
+                    }}
+                  >
+                    {f.count}
+                  </span>
+                </span>
+              );
+            })}
           </div>
 
         </div>
@@ -910,194 +950,189 @@ export function VehicleAcquisition({ onNext }) {
 
                   </div>
 
-                  {/* Expanded Route Ledger Rows Container */}
+                  {/* Expanded Route Requirement Cards - styled to match Route Planning config cards */}
                   {isExpanded && (
-                    <div className="pl-3 flex flex-column gap-3 animate-fade-in mt-1">
+                    <div
+                      className="pl-3 flex gap-3 overflow-x-auto pb-3 animate-fade-in mt-1 card-scroll"
+                      style={{ WebkitOverflowScrolling: 'touch' }}
+                    >
                       {sec.routes.map((route) => {
                         const isPending = route.status === 'Pending';
+                        const rColor = isPending ? '#ef4444' : '#10b981';
+                        const reportingTime = route.dateTime.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ', ' + route.dateTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
 
                         return (
                           <div
                             key={route.id}
-                            className="p-4 border-round-xl flex flex-column lg:flex-row align-items-center justify-content-between border-1 route-card-premium relative mb-2 bg-white border-slate-200 shadow-2xs"
-                            style={{
-                              borderLeft: isPending ? '6px solid #ef4444' : '6px solid #10b981'
-                            }}
+                            className="animate-fade-in flex-shrink-0"
+                            style={{ width: '380px' }}
                           >
-                            
-                            {/* Left Side: Enlarged Vehicle type icon and vehicle type label */}
-                            <div className="flex align-items-center gap-3 pr-4 lg:border-right-1 lg:border-slate-200" style={{ minWidth: '220px' }}>
-                              <div className="flex align-items-center justify-content-center border-circle bg-slate-50 text-slate-700 font-bold" 
-                                   style={{ 
-                                     width: '64px', 
-                                     height: '64px', 
-                                     minWidth: '64px',
-                                     border: '2px solid #e2e8f0',
-                                     background: isPending ? 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)' : 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-                                     color: isPending ? '#4f46e5' : '#10b981'
-                                   }}>
-                                <i className={`${getVehicleIcon(route.vehicleType)} text-2xl`}></i>
-                              </div>
-                              <div className="flex flex-column gap-1.5">
-                                <span 
-                                  className="text-10px font-extrabold px-2 py-0.5 border-round inline-block uppercase tracking-wider w-fit"
-                                  style={{ background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe', padding: '2px 8px', borderRadius: '4px' }}
-                                >
-                                  {route.vehicleType}
-                                </span>
-                                <div className="flex flex-column gap-0.5 mt-0.5" style={{ color: '#475569', fontSize: '11px', fontWeight: '700', lineHeight: '1.3' }}>
-                                  <span style={{ fontSize: '9px', color: '#94a3b8', textTransform: 'uppercase', trackingWidth: '0.05em' }}>Reporting Time</span>
-                                  <span className="flex align-items-center gap-1">
-                                    <i className="pi pi-calendar-times text-xs text-indigo-400"></i>
-                                    {route.dateTime.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ', ' + route.dateTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Rest of the Card: Embedded Inline Acquisition Form Fields - Structured grid without wraps */}
-                            <div className="inline-acquisition-form flex-1 ml-2 lg:ml-4 w-full mt-4 lg:mt-0">
-                              
-                              {/* 1. Requisition Type Radio Buttons */}
-                              <div className="flex flex-column gap-2">
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Requisition Type</label>
-                                <div className="flex gap-3 align-items-center" style={{ height: '40px' }}>
-                                  <div className="flex align-items-center">
-                                    <RadioButton 
-                                      inputId={`acqTypeInd-${route.id}`} 
-                                      name={`acqType-${route.id}`} 
-                                      value="Individual" 
-                                      disabled={route.status === 'Secured'}
-                                      onChange={(e) => updateRouteField(route.id, 'acqType', e.value)} 
-                                      checked={route.acqType === 'Individual'} 
-                                    />
-                                    <label htmlFor={`acqTypeInd-${route.id}`} className="ml-1.5 text-xs font-bold cursor-pointer" style={{ color: '#475569' }}>Private</label>
+                            <Card
+                              className="glass-panel"
+                              style={{ borderTop: `6px solid ${rColor}` }}
+                              title={
+                                <div className="flex flex-column gap-2 pb-3 border-bottom-1 border-slate-100" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                  <div className="flex justify-content-between align-items-center gap-2">
+                                    <span className="text-base font-bold text-slate-800 flex align-items-center gap-2">
+                                      <i className={`${getVehicleIcon(route.vehicleType)} text-indigo-500`}></i>
+                                      Configuration for {route.routeName}
+                                    </span>
+                                    {isPending ? (
+                                      <span className="text-10px font-bold px-2 py-1 border-round-pill flex align-items-center gap-1 white-space-nowrap" style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
+                                        <i className="pi pi-clock text-9px animate-pulse"></i>Pending
+                                      </span>
+                                    ) : (
+                                      <span className="text-10px font-bold px-2 py-1 border-round-pill flex align-items-center gap-1 white-space-nowrap" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
+                                        <i className="pi pi-verified text-9px"></i>Secured
+                                      </span>
+                                    )}
                                   </div>
-                                  <div className="flex align-items-center">
-                                    <RadioButton 
-                                      inputId={`acqTypeDept-${route.id}`} 
-                                      name={`acqType-${route.id}`} 
-                                      value="Department" 
-                                      disabled={route.status === 'Secured'}
-                                      onChange={(e) => updateRouteField(route.id, 'acqType', e.value)} 
-                                      checked={route.acqType === 'Department'} 
-                                    />
-                                    <label htmlFor={`acqTypeDept-${route.id}`} className="ml-1.5 text-xs font-bold cursor-pointer" style={{ color: '#475569' }}>Department</label>
+                                  <div className="flex justify-content-between align-items-center gap-2 bg-slate-50 px-3 py-2 border-round border-1 border-slate-100" style={{ backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
+                                    <span className="text-xs font-semibold text-slate-500 flex align-items-center gap-2 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+                                      <i className="pi pi-calendar-times text-indigo-400 text-xs"></i>Reporting: {reportingTime}
+                                    </span>
+                                    <span className="font-bold px-2 py-1 border-round text-indigo-700 bg-indigo-50 white-space-nowrap" style={{ fontSize: '10px' }}>
+                                      {route.vehicleType}
+                                    </span>
                                   </div>
                                 </div>
-                              </div>
+                              }
+                            >
+                              <div className="flex flex-column gap-4 mt-1">
 
-                              {/* 2. Owner / Department Name Input or Dropdown */}
-                              <div className="flex flex-column gap-2">
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Owner / Department</label>
-                                {route.acqType === 'Individual' ? (
-                                  <InputText 
-                                    value={route.ownerName || ''} 
+                                {/* Requisition Type */}
+                                <div className="field col-12 p-0 m-0">
+                                  <label className="font-bold text-xs text-slate-500 block mb-2">Requisition Type</label>
+                                  <div className="flex gap-4 align-items-center">
+                                    <div className="flex align-items-center gap-2">
+                                      <RadioButton
+                                        inputId={`acqTypeInd-${route.id}`}
+                                        name={`acqType-${route.id}`}
+                                        value="Individual"
+                                        disabled={route.status === 'Secured'}
+                                        onChange={(e) => updateRouteField(route.id, 'acqType', e.value)}
+                                        checked={route.acqType === 'Individual'}
+                                      />
+                                      <label htmlFor={`acqTypeInd-${route.id}`} className="text-xs font-bold cursor-pointer" style={{ color: '#475569' }}>Private</label>
+                                    </div>
+                                    <div className="flex align-items-center gap-2">
+                                      <RadioButton
+                                        inputId={`acqTypeDept-${route.id}`}
+                                        name={`acqType-${route.id}`}
+                                        value="Department"
+                                        disabled={route.status === 'Secured'}
+                                        onChange={(e) => updateRouteField(route.id, 'acqType', e.value)}
+                                        checked={route.acqType === 'Department'}
+                                      />
+                                      <label htmlFor={`acqTypeDept-${route.id}`} className="text-xs font-bold cursor-pointer" style={{ color: '#475569' }}>Department</label>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Owner / Department */}
+                                <div className="field col-12 p-0 m-0">
+                                  <label className="font-bold text-xs text-slate-500 block mb-2">Owner / Department</label>
+                                  {route.acqType === 'Individual' ? (
+                                    <InputText
+                                      value={route.ownerName || ''}
+                                      disabled={route.status === 'Secured'}
+                                      onChange={(e) => updateRouteField(route.id, 'ownerName', e.target.value)}
+                                      placeholder="Owner / In-charge name"
+                                      className="p-inputtext-sm font-semibold w-full"
+                                    />
+                                  ) : (
+                                    <Dropdown
+                                      value={route.ownerName || 'PWD'}
+                                      options={departments}
+                                      disabled={route.status === 'Secured'}
+                                      onChange={(e) => updateRouteField(route.id, 'ownerName', e.value)}
+                                      placeholder="Select Agency"
+                                      className="p-inputtext-sm font-semibold w-full"
+                                    />
+                                  )}
+                                </div>
+
+                                {/* Registered Plate No + Officer Name side by side */}
+                                <div className="flex gap-3 col-12 p-0 m-0">
+                                  <div className="field flex-1 p-0 m-0">
+                                    <label className="font-bold text-xs text-slate-500 block mb-2">Registered Plate No</label>
+                                    <InputText
+                                      value={route.vehicleNo || ''}
+                                      disabled={route.status === 'Secured'}
+                                      onChange={(e) => updateRouteField(route.id, 'vehicleNo', e.target.value)}
+                                      placeholder="MP04-XX-XXXX"
+                                      className="p-inputtext-sm font-semibold w-full"
+                                    />
+                                  </div>
+                                  <div className="field flex-1 p-0 m-0">
+                                    <label className="font-bold text-xs text-slate-500 block mb-2">Officer Name</label>
+                                    <InputText
+                                      value={route.officerName || ''}
+                                      disabled={route.status === 'Secured'}
+                                      onChange={(e) => updateRouteField(route.id, 'officerName', e.target.value)}
+                                      placeholder="Assigned Officer Name"
+                                      className="p-inputtext-sm font-semibold w-full"
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Bank Account No */}
+                                <div className="field col-12 p-0 m-0">
+                                  <label className="font-bold text-xs text-slate-500 block mb-2">Bank Account No</label>
+                                  <InputText
+                                    value={route.bankAccNo || ''}
                                     disabled={route.status === 'Secured'}
-                                    onChange={(e) => updateRouteField(route.id, 'ownerName', e.target.value)} 
-                                    placeholder="Owner / In-charge name" 
-                                    className="p-inputtext-sm font-semibold w-full" 
-                                    style={{ height: '40px', borderRadius: '8px' }}
+                                    onChange={(e) => updateRouteField(route.id, 'bankAccNo', e.target.value)}
+                                    placeholder="Enter Bank Account Number"
+                                    className="p-inputtext-sm font-semibold w-full"
                                   />
-                                ) : (
-                                  <Dropdown 
-                                    value={route.ownerName || 'PWD'} 
-                                    options={departments} 
+                                </div>
+
+                                {/* Bank IFSC Code */}
+                                <div className="field col-12 p-0 m-0">
+                                  <label className="font-bold text-xs text-slate-500 block mb-2">Bank IFSC Code</label>
+                                  <InputText
+                                    value={route.ifscCode || ''}
                                     disabled={route.status === 'Secured'}
-                                    onChange={(e) => updateRouteField(route.id, 'ownerName', e.value)} 
-                                    placeholder="Select Agency" 
-                                    className="p-inputtext-sm font-semibold w-full align-items-center" 
-                                    style={{ height: '40px', borderRadius: '8px' }}
+                                    onChange={(e) => updateRouteField(route.id, 'ifscCode', e.target.value)}
+                                    placeholder="SBIN0XXXXXX"
+                                    className="p-inputtext-sm font-semibold w-full"
                                   />
-                                )}
+                                </div>
+
+                                {/* Confirm / Edit Details Button */}
+                                <div className="field col-12 p-0 m-0 mt-1">
+                                  {isPending ? (
+                                    <Button
+                                      label="Confirm"
+                                      icon="pi pi-check"
+                                      className="p-button-sm p-button-success w-full font-bold"
+                                      style={{
+                                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                        border: 'none',
+                                        height: '40px',
+                                        borderRadius: '8px',
+                                        boxShadow: '0 4px 10px rgba(16, 185, 129, 0.2)'
+                                      }}
+                                      onClick={() => handleConfirmRoute(route)}
+                                    />
+                                  ) : (
+                                    <Button
+                                      label="Edit Details"
+                                      icon="pi pi-pencil"
+                                      className="p-button-sm p-button-outlined p-button-secondary w-full font-bold text-slate-600 hover:bg-slate-50"
+                                      style={{
+                                        height: '40px',
+                                        borderRadius: '8px',
+                                        borderColor: '#cbd5e1'
+                                      }}
+                                      onClick={() => handleUnlockRoute(route)}
+                                    />
+                                  )}
+                                </div>
+
                               </div>
-
-                              {/* 3. Vehicle Plate Registration Number */}
-                              <div className="flex flex-column gap-2">
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Registered Plate No</label>
-                                <InputText 
-                                  value={route.vehicleNo || ''} 
-                                  disabled={route.status === 'Secured'}
-                                  onChange={(e) => updateRouteField(route.id, 'vehicleNo', e.target.value)} 
-                                  placeholder="MP04-XX-XXXX" 
-                                  className="p-inputtext-sm font-semibold w-full" 
-                                  style={{ height: '40px', borderRadius: '8px' }}
-                                />
-                              </div>
-
-                              {/* 4. Officer Name */}
-                              <div className="flex flex-column gap-2">
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Officer Name</label>
-                                <InputText 
-                                  value={route.officerName || ''} 
-                                  disabled={route.status === 'Secured'}
-                                  onChange={(e) => updateRouteField(route.id, 'officerName', e.target.value)} 
-                                  placeholder="Assigned Officer Name" 
-                                  className="p-inputtext-sm font-semibold w-full" 
-                                  style={{ height: '40px', borderRadius: '8px' }}
-                                />
-                              </div>
-
-                              {/* 5. Bank Account Number */}
-                              <div className="flex flex-column gap-2" style={{ gridColumn: 'span 2' }}>
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Bank Account No</label>
-                                <InputText 
-                                  value={route.bankAccNo || ''} 
-                                  disabled={route.status === 'Secured'}
-                                  onChange={(e) => updateRouteField(route.id, 'bankAccNo', e.target.value)} 
-                                  placeholder="Enter Bank Account Number" 
-                                  className="p-inputtext-sm font-semibold w-full" 
-                                  style={{ height: '40px', borderRadius: '8px' }}
-                                />
-                              </div>
-
-                              {/* 6. Bank IFSC Code */}
-                              <div className="flex flex-column gap-2">
-                                <label className="text-10px font-bold uppercase tracking-wider" style={{ color: '#64748b', whiteSpace: 'nowrap' }}>Bank IFSC Code</label>
-                                <InputText 
-                                  value={route.ifscCode || ''} 
-                                  disabled={route.status === 'Secured'}
-                                  onChange={(e) => updateRouteField(route.id, 'ifscCode', e.target.value)} 
-                                  placeholder="SBIN0XXXXXX" 
-                                  className="p-inputtext-sm font-semibold w-full" 
-                                  style={{ height: '40px', borderRadius: '8px' }}
-                                />
-                              </div>
-
-                              {/* 7. Confirm or Edit Details Button */}
-                              <div className="flex flex-column gap-2 justify-content-end h-full">
-                                <span className="text-10px font-bold uppercase tracking-wider" style={{ visibility: 'hidden', color: '#64748b' }}>Action</span>
-                                {isPending ? (
-                                  <Button 
-                                    label="Confirm" 
-                                    icon="pi pi-check" 
-                                    className="p-button-sm p-button-success w-full font-bold"
-                                    style={{ 
-                                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', 
-                                      border: 'none',
-                                      height: '40px',
-                                      borderRadius: '8px',
-                                      boxShadow: '0 4px 10px rgba(16, 185, 129, 0.2)'
-                                    }}
-                                    onClick={() => handleConfirmRoute(route)} 
-                                  />
-                                ) : (
-                                  <Button 
-                                    label="Edit Details" 
-                                    icon="pi pi-pencil" 
-                                    className="p-button-sm p-button-outlined p-button-secondary w-full font-bold text-slate-600 hover:bg-slate-50"
-                                    style={{ 
-                                      height: '40px',
-                                      borderRadius: '8px',
-                                      borderColor: '#cbd5e1'
-                                    }}
-                                    onClick={() => handleUnlockRoute(route)} 
-                                  />
-                                )}
-                              </div>
-
-                            </div>
-
+                            </Card>
                           </div>
                         );
                       })}
@@ -1426,17 +1461,6 @@ export function VehicleAllocation({ onNext }) {
           <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Route Allocation</h2>
           <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Link specific registered vehicles and driver log tags to designated Sector Officer routes.</p>
         </div>
-        
-        {/* Global Progress Pill */}
-        <div className="flex align-items-center gap-3 bg-white px-3.5 py-2 border-round-xl border-1 border-slate-200 shadow-2xs">
-          <div className="flex flex-column align-items-end gap-0.5">
-            <span className="text-10px font-extrabold text-slate-400 uppercase tracking-wider">Overall Allocation</span>
-            <span className="text-xs font-extrabold text-slate-700">{allocatedRoutes} of {totalRoutes} Routes Bound</span>
-          </div>
-          <div className="border-circle bg-indigo-50 flex align-items-center justify-content-center" style={{ width: '36px', height: '36px', border: '1.5px solid #c7d2fe' }}>
-            <span className="text-indigo-700 text-xs font-bold">{globalProgress}%</span>
-          </div>
-        </div>
       </div>
 
       {/* Sector Officer Banner */}
@@ -1491,10 +1515,8 @@ export function VehicleAllocation({ onNext }) {
       {/* Horizontal Scrolling Route Cards Container */}
       <div className="col-12 flex flex-column gap-3">
         <div 
-          className="flex gap-4 overflow-x-auto pb-4 pt-1 hide-scrollbar scroll-smooth w-full p-fluid"
-          style={{ 
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
+          className="flex gap-4 overflow-x-auto pb-4 pt-1 card-scroll scroll-smooth w-full p-fluid"
+          style={{
             WebkitOverflowScrolling: 'touch',
             flexFlow: 'row nowrap'
           }}
@@ -1980,7 +2002,7 @@ export function TransitLog({ onNext }) {
     },
     { 
       index: 1, 
-      title: 'Booth Arrival', 
+      title: 'Last Booth Arrival',
       icon: 'pi pi-flag', 
       getCompleted: () => step2Time && step2Milo && step2Milo >= step1Milo && boothGPS, 
       completedLabel: 'Arrived' 
@@ -2389,14 +2411,7 @@ export function TransitLog({ onNext }) {
           >
             <span className="text-xl font-bold flex align-items-center" style={{ color: '#1e293b', letterSpacing: '0.01em' }}>
               <i className="pi pi-id-card text-indigo-600 mr-2.5 text-xl"></i>
-              PO Operational Briefing Board
-            </span>
-            <span 
-              className="text-xs font-bold px-3 py-1.5 border-round-pill flex align-items-center gap-1.5 shadow-2xs"
-              style={{ backgroundColor: '#e0e7ff', color: '#4f46e5', border: '1px solid #c7d2fe' }}
-            >
-              <i className="pi pi-verified text-xs text-indigo-600"></i>
-              Active Command Console
+              Presiding Officer Briefing
             </span>
           </div>
 
@@ -2656,10 +2671,8 @@ export function TransitLog({ onNext }) {
         })()}
 
         <div 
-          className="flex gap-4 overflow-x-auto pb-4 pt-1 hide-scrollbar scroll-smooth w-full p-fluid"
-          style={{ 
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
+          className="flex gap-4 overflow-x-auto pb-4 pt-1 card-scroll scroll-smooth w-full p-fluid"
+          style={{
             WebkitOverflowScrolling: 'touch',
             flexFlow: 'row nowrap'
           }}
@@ -2859,7 +2872,7 @@ export function TransitLog({ onNext }) {
                         >
                           <i className="pi pi-flag text-xs"></i>
                         </div>
-                        2. Booth Arrival
+                        2. Last Booth Arrival
                       </span>
                       <span 
                         className="text-10px font-extrabold px-2.5 py-1 border-round uppercase"
@@ -4621,7 +4634,7 @@ export function FuelStationAssignment({ onNext }) {
       {/* Top Header Panel */}
       <div className="col-12 flex align-items-center justify-content-between mb-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Fuel Station Assignment Portal</h2>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Fuel Station Mapping</h2>
           <p className="text-slate-500 m-0 mt-1 text-sm font-medium">DEO Administrative Node • Assign block-wise authorized retail outlets and register reimbursement accounts.</p>
         </div>
       </div>
@@ -4632,22 +4645,14 @@ export function FuelStationAssignment({ onNext }) {
           className="p-4 border-round-xl shadow-xs flex flex-column gap-3 bg-white border-1 border-slate-200"
           style={{ boxShadow: '0 4px 10px rgba(0, 0, 0, 0.015)' }}
         >
-          <div className="flex align-items-center justify-content-between">
-            <div className="flex align-items-center gap-2">
-              <span className="w-2.5 h-2.5 border-circle bg-orange-500 inline-block animate-pulse" style={{ width: '8px', height: '8px', background: '#f97316' }}></span>
-              <span className="font-extrabold text-xs uppercase tracking-widest text-slate-700" style={{ color: '#475569' }}>DEO Block Selector</span>
-            </div>
-            <span 
-              className="text-10px font-extrabold border-round-pill px-3 py-1 border-1 border-slate-300 bg-slate-50 text-slate-700 animate-fade-in"
-              style={{ border: '1px solid #cbd5e1' }}
-            >
-              {blocks.length} Blocks Available
-            </span>
+          <div className="flex align-items-center gap-2">
+            <span className="border-circle bg-orange-500 inline-block animate-pulse" style={{ width: '8px', height: '8px', background: '#f97316' }}></span>
+            <span className="font-extrabold text-base uppercase tracking-widest text-slate-700" style={{ color: '#475569' }}>Select Block</span>
           </div>
-          
-          <div 
-            className="flex gap-2 overflow-x-auto pb-2 px-1 hide-scrollbar" 
-            style={{ 
+
+          <div
+            className="flex gap-3 overflow-x-auto pb-2 px-1 hide-scrollbar"
+            style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
               borderBottom: '1px solid #f1f5f9'
@@ -4656,52 +4661,88 @@ export function FuelStationAssignment({ onNext }) {
             {blocks.map((block) => {
               const isActive = selectedBlock === block;
               const stationsCount = (fuelStations[block] || []).length;
-              
+
+              // Geometry for the active-stations arc-ring that wraps the circle
+              const ringSize = 70;
+              const radius = 31;
+              const circumference = 2 * Math.PI * radius;
+              const segCount = stationsCount || 1;
+              const gap = 5; // arc-length gap between segments
+              const segArc = circumference / segCount;
+              const dash = Math.max(segArc - gap, 1);
+
               return (
                 <button
                   key={block}
-                  className="p-3 border-none cursor-pointer border-round-xl transition-all flex-shrink-0 flex flex-column justify-content-center text-left relative"
+                  className="border-none cursor-pointer bg-transparent transition-all flex-shrink-0 flex flex-column align-items-center gap-2 p-1"
                   onClick={() => { setSelectedBlock(block); }}
-                  style={{ 
-                    position: 'relative',
-                    outline: 'none',
-                    width: '160px',
-                    height: '72px',
-                    background: isActive ? 'linear-gradient(135deg, #f97316 0%, #d97706 100%)' : '#f8fafc',
-                    boxShadow: isActive ? '0 8px 20px rgba(249, 115, 22, 0.2)' : 'none',
-                    border: isActive ? '1px solid #f97316' : '1px solid #e2e8f0',
-                    transform: isActive ? 'translateY(-1px)' : 'none',
-                    color: isActive ? '#ffffff' : '#334155'
-                  }}
+                  style={{ outline: 'none', width: '84px' }}
+                  title={`${block} • ${stationsCount} Active Stations`}
                 >
-                  {/* Numeric Circular Badge */}
-                  {stationsCount > 0 && (
-                    <span 
-                      className="absolute flex align-items-center justify-content-center border-circle font-extrabold text-10px animate-fade-in"
+                  {/* Circular block button with active-stations arc-ring wrapped around it */}
+                  <span
+                    className="relative flex align-items-center justify-content-center transition-all"
+                    style={{ width: `${ringSize}px`, height: `${ringSize}px`, flexShrink: 0 }}
+                  >
+                    {/* Active-stations arc-ring */}
+                    <svg
+                      width={ringSize}
+                      height={ringSize}
+                      viewBox={`0 0 ${ringSize} ${ringSize}`}
+                      style={{ position: 'absolute', top: 0, left: 0, transform: 'rotate(-90deg)' }}
+                    >
+                      {stationsCount === 0 ? (
+                        <circle
+                          cx={ringSize / 2}
+                          cy={ringSize / 2}
+                          r={radius}
+                          fill="none"
+                          stroke="#e2e8f0"
+                          strokeWidth="4"
+                        />
+                      ) : (
+                        Array.from({ length: stationsCount }).map((_, i) => (
+                          <circle
+                            key={i}
+                            cx={ringSize / 2}
+                            cy={ringSize / 2}
+                            r={radius}
+                            fill="none"
+                            stroke="#f97316"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={-i * segArc}
+                            style={{ transition: 'stroke 0.3s ease' }}
+                          />
+                        ))
+                      )}
+                    </svg>
+
+                    {/* Inner letter circle */}
+                    <span
+                      className="flex align-items-center justify-content-center border-circle font-extrabold transition-all"
                       style={{
-                        top: '8px',
-                        right: '8px',
-                        width: '18px',
-                        height: '18px',
-                        background: isActive ? '#ffffff' : '#f97316',
-                        color: isActive ? '#f97316' : '#ffffff',
-                        border: isActive ? 'none' : '1px solid #ffedd5',
-                        boxShadow: '0 2px 5px rgba(0,0,0,0.08)'
+                        width: '52px',
+                        height: '52px',
+                        fontSize: '18px',
+                        background: isActive ? 'linear-gradient(135deg, #f97316 0%, #d97706 100%)' : '#f8fafc',
+                        boxShadow: isActive ? '0 6px 16px rgba(249, 115, 22, 0.25)' : 'none',
+                        border: isActive ? '2px solid #fdba74' : '2px solid #e2e8f0',
+                        color: isActive ? '#ffffff' : '#475569'
                       }}
                     >
-                      {stationsCount}
+                      {block.charAt(0)}
                     </span>
-                  )}
+                  </span>
 
-                  <div className="flex flex-column gap-0.5 w-full">
-                    <span className="font-extrabold text-xs flex align-items-center gap-2" style={{ color: isActive ? '#ffffff' : '#334155' }}>
-                      <i className={`pi ${isActive ? 'pi-map-marker text-white animate-bounce' : 'pi-map text-slate-400'} text-xs`} style={{ marginRight: '6px' }}></i>
-                      {block} Block
-                    </span>
-                    <span className="text-10px font-semibold" style={{ color: isActive ? '#fef3c7' : '#64748b' }}>
-                      {stationsCount} Active Stations
-                    </span>
-                  </div>
+                  {/* Block name (without the word "Block") */}
+                  <span
+                    className="font-extrabold text-10px white-space-nowrap"
+                    style={{ color: isActive ? '#ea580c' : '#334155' }}
+                  >
+                    {block}
+                  </span>
                 </button>
               );
             })}
@@ -4963,31 +5004,46 @@ export function FuelBillingPortal() {
     { label: 'Narmada Fuel Depot', value: 'fs-kuk-1', address: 'Kukshi Bypass Road, Kukshi' }
   ];
 
-  // Acquired vehicles available to pick for logging
+  // Acquired vehicles available to pick for logging.
+  // owner: 'Private' vehicles earn per-day rent; 'Department' vehicles do not.
   const mockVehicles = [
-    { label: 'MP04-CE-1025 ( Tata Ace - Private )', value: 'MP04-CE-1025', type: 'Loading van' },
-    { label: 'MP04-CE-1026 ( Mahindra Bolero - PWD )', value: 'MP04-CE-1026', type: 'Car' },
-    { label: 'MP04-CE-1028 ( Tata Starbus - Municipal Corp )', value: 'MP04-CE-1028', type: 'Bus' },
-    { label: 'MP04-CE-1030 ( Eicher Skyline - Department )', value: 'MP04-CE-1030', type: 'Bus' }
+    { label: 'MP04-CE-1025 ( Tata Ace - Private )', value: 'MP04-CE-1025', type: 'Loading van', owner: 'Private' },
+    { label: 'MP04-CE-1026 ( Mahindra Bolero - PWD )', value: 'MP04-CE-1026', type: 'Car', owner: 'Department' },
+    { label: 'MP04-CE-1028 ( Tata Starbus - Municipal Corp )', value: 'MP04-CE-1028', type: 'Bus', owner: 'Department' },
+    { label: 'MP04-CE-1030 ( Eicher Skyline - Department )', value: 'MP04-CE-1030', type: 'Bus', owner: 'Department' }
   ];
+
+  // Per-day rent master by vehicle type. NOTE: temporary defaults — these will
+  // be sourced from the dedicated Rent Master page (to be built) where each
+  // vehicle type's rent/day is pre-decided.
+  const RENT_PER_DAY = {
+    'Bus': 2500,
+    'Minibus': 1800,
+    'SUV': 1800,
+    'Jeep': 1400,
+    'Car': 1500,
+    'Loading van': 1200
+  };
 
   const [selectedStation, setSelectedStation] = useState('fs-dhar-1');
   const [selectedVehicle, setSelectedVehicle] = useState('MP04-CE-1025');
   const [litres, setLitres] = useState('40');
   const [rate, setRate] = useState('96.50');
   const [amountPaid, setAmountPaid] = useState('2000');
+  // No. of days the vehicle is deployed — auto-filled (default 1) but editable
+  const [noOfDays, setNoOfDays] = useState('1');
 
   // Logs database
   const [billingLogs, setBillingLogs] = useState({
     'fs-dhar-1': [
-      { id: 'log-1', date: '27/05/2026 10:15 am', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1025', vehicleType: 'Loading van', quantity: 45, rate: 96.50, total: 4342.50, paid: 4342.50, due: 0.00, status: 'Settled' },
-      { id: 'log-2', date: '27/05/2026 02:30 pm', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1028', vehicleType: 'Bus', quantity: 120, rate: 96.50, total: 11580.00, paid: 8000.00, due: 3580.00, status: 'Pending' }
+      { id: 'log-1', date: '27/05/2026 10:15 am', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1025', vehicleType: 'Loading van', owner: 'Private', quantity: 45, rate: 96.50, days: 1, rentPerDay: 1200, rent: 1200.00, fuelCost: 4342.50, total: 5542.50, paid: 5542.50, due: 0.00, status: 'Settled' },
+      { id: 'log-2', date: '27/05/2026 02:30 pm', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1028', vehicleType: 'Bus', owner: 'Department', quantity: 120, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 11580.00, total: 11580.00, paid: 8000.00, due: 3580.00, status: 'Pending' }
     ],
     'fs-dhar-2': [
-      { id: 'log-3', date: '27/05/2026 11:45 am', stationName: 'Indian Oil - Mandu Crossing', vehicleNo: 'MP04-CE-1026', vehicleType: 'Car', quantity: 35, rate: 96.50, total: 3377.50, paid: 0.00, due: 3377.50, status: 'Pending' }
+      { id: 'log-3', date: '27/05/2026 11:45 am', stationName: 'Indian Oil - Mandu Crossing', vehicleNo: 'MP04-CE-1026', vehicleType: 'Car', owner: 'Department', quantity: 35, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 3377.50, total: 3377.50, paid: 0.00, due: 3377.50, status: 'Pending' }
     ],
     'fs-bad-1': [
-      { id: 'log-4', date: '27/05/2026 09:00 am', stationName: 'HP Fuel Oasis - Badnawar Town', vehicleNo: 'MP04-CE-1030', vehicleType: 'Bus', quantity: 80, rate: 96.50, total: 7720.00, paid: 7720.00, due: 0.00, status: 'Settled' }
+      { id: 'log-4', date: '27/05/2026 09:00 am', stationName: 'HP Fuel Oasis - Badnawar Town', vehicleNo: 'MP04-CE-1030', vehicleType: 'Bus', owner: 'Department', quantity: 80, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 7720.00, total: 7720.00, paid: 7720.00, due: 0.00, status: 'Settled' }
     ],
     'fs-sar-1': [],
     'fs-kuk-1': []
@@ -5024,10 +5080,19 @@ export function FuelBillingPortal() {
       return;
     }
 
-    const totalCalculated = qtyNum * rateNum;
-    const dueCalculated = Math.max(0, totalCalculated - paidNum);
     const matchedVeh = mockVehicles.find(v => v.value === selectedVehicle);
     const matchedStation = fuelStationsList.find(s => s.value === selectedStation);
+
+    // Rent component = no. of days × per-day rent — only for Private vehicles.
+    // Department-owned vehicles do not earn any per-day rent.
+    const ownerType = matchedVeh ? matchedVeh.owner : 'Private';
+    const daysNum = Math.max(0, parseInt(noOfDays) || 0);
+    const rentPerDayNum = ownerType === 'Private' ? (RENT_PER_DAY[matchedVeh ? matchedVeh.type : 'Car'] || 0) : 0;
+    const rentCalculated = daysNum * rentPerDayNum;
+
+    const fuelCost = qtyNum * rateNum;
+    const totalCalculated = fuelCost + rentCalculated;
+    const dueCalculated = Math.max(0, totalCalculated - paidNum);
 
     const now = new Date();
     const formattedDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
@@ -5038,8 +5103,13 @@ export function FuelBillingPortal() {
       stationName: matchedStation ? matchedStation.label : 'Unknown Station',
       vehicleNo: selectedVehicle,
       vehicleType: matchedVeh ? matchedVeh.type : 'Car',
+      owner: ownerType,
       quantity: qtyNum,
       rate: rateNum,
+      days: daysNum,
+      rentPerDay: rentPerDayNum,
+      rent: rentCalculated,
+      fuelCost: fuelCost,
       total: totalCalculated,
       paid: paidNum,
       due: dueCalculated,
@@ -5101,6 +5171,16 @@ export function FuelBillingPortal() {
 
   const currentStationObj = fuelStationsList.find(s => s.value === selectedStation);
 
+  // Live rent calculation for the form preview
+  const selectedVehObj = mockVehicles.find(v => v.value === selectedVehicle) || {};
+  const selectedVehType = selectedVehObj.type || 'Car';
+  const selectedOwner = selectedVehObj.owner || 'Private';
+  const isDeptVehicle = selectedOwner === 'Department';
+  const rentPerDay = isDeptVehicle ? 0 : (RENT_PER_DAY[selectedVehType] || 0);
+  const rentPreview = (Math.max(0, parseInt(noOfDays) || 0)) * rentPerDay;
+  const fuelPreview = (parseFloat(litres) || 0) * (parseFloat(rate) || 0);
+  const billPreview = fuelPreview + rentPreview;
+
   return (
     <div className="grid animate-fade-in">
       <Toast ref={toast} />
@@ -5108,8 +5188,8 @@ export function FuelBillingPortal() {
       {/* Top Header Panel */}
       <div className="col-12 flex align-items-center justify-content-between mb-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Fuel Billing & Settlement Portal</h2>
-          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Reconciliation Node • Record vehicle fuel refills, track billing, and settle outstanding due amounts with station owners.</p>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Billing & Settlement</h2>
+          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Reconciliation Node • Record fuel refills and vehicle rent, track billing, and settle outstanding dues with owners.</p>
         </div>
       </div>
 
@@ -5140,50 +5220,113 @@ export function FuelBillingPortal() {
             </div>
 
             <div className="field flex flex-column gap-1.5">
-              <label className="text-xs font-bold text-slate-500">Authorized Vehicle</label>
-              <Dropdown 
-                value={selectedVehicle} 
-                options={mockVehicles} 
-                onChange={(e) => setSelectedVehicle(e.value)} 
-                placeholder="Choose active plate number" 
+              <label className="text-xs font-bold text-slate-500 flex align-items-center justify-content-between">
+                <span>Authorized Vehicle</span>
+                {/* Owner type derived from the selected vehicle number */}
+                <span
+                  className="text-10px font-extrabold px-2 py-0.5 border-round-pill flex align-items-center gap-1 uppercase tracking-wider"
+                  style={isDeptVehicle
+                    ? { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }
+                    : { background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' }}
+                >
+                  <i className={`pi ${isDeptVehicle ? 'pi-building' : 'pi-user'} text-9px`}></i>
+                  {selectedOwner}
+                </span>
+              </label>
+              <Dropdown
+                value={selectedVehicle}
+                options={mockVehicles}
+                onChange={(e) => setSelectedVehicle(e.value)}
+                placeholder="Choose active plate number"
                 className="font-semibold"
               />
             </div>
 
             <div className="field flex flex-column gap-1.5">
               <label className="text-xs font-bold text-slate-500">Fuel Quantity (Litres)</label>
-              <InputText 
-                value={litres} 
-                onChange={(e) => setLitres(e.target.value)} 
-                placeholder="E.g. 45" 
+              <InputText
+                value={litres}
+                onChange={(e) => setLitres(e.target.value)}
+                placeholder="E.g. 45"
                 className="p-inputtext-sm font-semibold"
                 style={{ height: '40px', borderRadius: '8px' }}
               />
             </div>
 
+            {/* No. of Days (auto-filled, editable) + auto rent */}
+            <div className="field flex flex-column gap-1.5">
+              <label className="text-xs font-bold text-slate-500 flex align-items-center justify-content-between">
+                <span>No. of Days</span>
+                <span className="text-10px font-semibold text-slate-400">Auto-filled · editable</span>
+              </label>
+              <InputText
+                value={noOfDays}
+                onChange={(e) => setNoOfDays(e.target.value.replace(/[^0-9]/g, ''))}
+                inputMode="numeric"
+                placeholder="E.g. 1"
+                className="p-inputtext-sm font-semibold"
+                style={{ height: '40px', borderRadius: '8px' }}
+              />
+            </div>
 
+            {/* Auto-calculated vehicle rent (read-only) */}
+            <div className="field flex flex-column gap-1.5">
+              <label className="text-xs font-bold text-slate-500 flex align-items-center justify-content-between">
+                <span>Vehicle Rent (auto)</span>
+                <span className="text-10px font-semibold text-slate-400">
+                  {isDeptVehicle ? 'Department vehicle' : `₹${rentPerDay.toLocaleString('en-IN')}/day · ${selectedVehType}`}
+                </span>
+              </label>
+              {isDeptVehicle ? (
+                <div
+                  className="flex align-items-center gap-2 px-3 font-bold text-blue-700 bg-blue-50 border-round-lg border-1 border-blue-200"
+                  style={{ height: '40px' }}
+                >
+                  <i className="pi pi-info-circle text-xs"></i>
+                  <span className="text-xs">No per-day rent for department vehicles</span>
+                </div>
+              ) : (
+                <div
+                  className="flex align-items-center justify-content-between px-3 font-bold text-slate-600 bg-slate-100 border-round-lg border-1 border-slate-200"
+                  style={{ height: '40px' }}
+                >
+                  <span className="text-xs text-slate-400">{Math.max(0, parseInt(noOfDays) || 0)} day(s) × ₹{rentPerDay.toLocaleString('en-IN')}</span>
+                  <span className="text-sm text-teal-700">₹{rentPreview.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+              )}
+            </div>
 
             <div className="field flex flex-column gap-1.5">
               <label className="text-xs font-bold text-slate-500">Amount Paid (₹)</label>
-              <InputText 
-                value={amountPaid} 
-                onChange={(e) => setAmountPaid(e.target.value)} 
-                placeholder="E.g. 2500" 
+              <InputText
+                value={amountPaid}
+                onChange={(e) => setAmountPaid(e.target.value)}
+                placeholder="E.g. 2500"
                 className="p-inputtext-sm font-semibold"
                 style={{ height: '40px', borderRadius: '8px' }}
               />
             </div>
 
-            {/* Live refilling math display */}
-            {parseFloat(litres) > 0 && parseFloat(rate) > 0 && (
-              <div className="bg-teal-50/50 p-3 border-round-lg border-1 border-teal-100 flex justify-content-between text-xs font-bold text-teal-800 animate-fade-in mt-1">
-                <div className="flex flex-column gap-1">
-                  <span className="font-semibold text-slate-400">Total Bill</span>
-                  <span className="text-base text-teal-900">₹{(parseFloat(litres) * parseFloat(rate)).toFixed(2)}</span>
+            {/* Live refilling math display: fuel + rent */}
+            {(fuelPreview > 0 || rentPreview > 0) && (
+              <div className="bg-teal-50/50 p-3 border-round-lg border-1 border-teal-100 flex flex-column gap-2 text-xs font-bold text-teal-800 animate-fade-in mt-1">
+                <div className="flex justify-content-between text-slate-500 font-semibold">
+                  <span>Fuel ({(parseFloat(litres) || 0)}L × ₹{(parseFloat(rate) || 0)})</span>
+                  <span>₹{fuelPreview.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
-                <div className="flex flex-column gap-1 text-right">
-                  <span className="font-semibold text-slate-400">Amount Due</span>
-                  <span className="text-base text-red-600">₹{Math.max(0, (parseFloat(litres) * parseFloat(rate)) - (parseFloat(amountPaid) || 0)).toFixed(2)}</span>
+                <div className="flex justify-content-between text-slate-500 font-semibold">
+                  <span>Rent ({Math.max(0, parseInt(noOfDays) || 0)} day(s))</span>
+                  <span>₹{rentPreview.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex justify-content-between align-items-end pt-2 border-top-1 border-teal-100" style={{ borderTop: '1px solid #ccfbf1' }}>
+                  <div className="flex flex-column gap-1">
+                    <span className="font-semibold text-slate-400">Total Bill</span>
+                    <span className="text-base text-teal-900">₹{billPreview.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex flex-column gap-1 text-right">
+                    <span className="font-semibold text-slate-400">Amount Due</span>
+                    <span className="text-base text-red-600">₹{Math.max(0, billPreview - (parseFloat(amountPaid) || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -5301,6 +5444,17 @@ export function FuelBillingPortal() {
                             <span>
                               {getVehicleTypeTag(log.vehicleType)}
                             </span>
+                            {log.owner && (
+                              <span
+                                className="text-10px font-extrabold px-2 py-0.5 border-round flex align-items-center gap-1 uppercase"
+                                style={log.owner === 'Department'
+                                  ? { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: '4px' }
+                                  : { background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: '4px' }}
+                              >
+                                <i className={`pi ${log.owner === 'Department' ? 'pi-building' : 'pi-user'} text-9px`}></i>
+                                {log.owner}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -5309,6 +5463,17 @@ export function FuelBillingPortal() {
                       <div className="flex align-items-center justify-content-end w-full md:w-auto pt-2.5 md:pt-0" style={{ gap: '16px', minWidth: '280px' }}>
                         <div className="flex flex-column text-right" style={{ marginRight: '8px' }}>
                           <span className="text-slate-800 font-extrabold text-sm" style={{ letterSpacing: '-0.01em' }}>{log.quantity}L Filled</span>
+                          {/* Rent line: only Private vehicles earn per-day rent */}
+                          {log.rent > 0 ? (
+                            <span className="text-10px font-bold text-teal-600 mt-1">
+                              + ₹{log.rent.toLocaleString('en-IN')} rent
+                              <span className="text-slate-400 font-medium"> ({log.days}d × ₹{(log.rentPerDay || 0).toLocaleString('en-IN')})</span>
+                            </span>
+                          ) : (
+                            (log.owner === 'Department') && (
+                              <span className="text-10px font-semibold text-slate-400 mt-1">No rent (Dept.)</span>
+                            )
+                          )}
                           <span className="text-10px text-slate-400 font-medium mt-1">{log.date}</span>
                         </div>
 

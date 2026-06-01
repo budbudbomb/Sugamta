@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import RoutePlanning from './screens/RoutePlanning';
 import Dashboard from './screens/Dashboard';
+import VehicleTracking from './screens/VehicleTracking';
 import {
   SectorOfficerAppointment,
   VehicleAcquisition,
@@ -19,7 +20,7 @@ function App() {
   const renderContent = () => {
     switch (activeScreen) {
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard onNavigate={setActiveScreen} />;
       case 'route-planning':
         return <RoutePlanning />;
       case 'sector-officer':
@@ -36,6 +37,8 @@ function App() {
         return <FuelStationAssignment onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
       case 'fuel-billing':
         return <FuelBillingPortal />;
+      case 'vehicle-tracking':
+        return <VehicleTracking onNavigate={setActiveScreen} />;
       default:
         return <Dashboard />;
     }
@@ -57,9 +60,13 @@ function App() {
       />
 
       {/* 2. Right Main Dashboard Viewport */}
-      <div 
-        className="col-12 md:col-9 lg:col-10 p-4 flex flex-column justify-content-between min-h-screen"
-        style={{ marginLeft: sidebarCollapsed ? '68px' : '240px', transition: 'margin-left 0.25s' }}
+      <div
+        className="p-4 flex flex-column justify-content-between min-h-screen"
+        style={{
+          marginLeft: sidebarCollapsed ? '68px' : '240px',
+          width: sidebarCollapsed ? 'calc(100% - 68px)' : 'calc(100% - 240px)',
+          transition: 'margin-left 0.25s, width 0.25s'
+        }}
       >
         <div>
           {/* Dashboard Premium Top Header Banner */}
@@ -71,45 +78,43 @@ function App() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: 'linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)',
+              background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
               padding: '20px 28px',
               borderRadius: '16px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #1e293b',
               marginBottom: '8px',
               boxSizing: 'border-box'
             }}
           >
             <div className="flex align-items-center gap-3">
               <span
-                className="p-3 bg-indigo-50 text-indigo-600 border-circle flex align-items-center justify-content-center"
-                style={{ width: '48px', height: '48px' }}
+                className="p-3 border-circle flex align-items-center justify-content-center"
+                style={{ width: '48px', height: '48px', background: 'rgba(99,102,241,0.18)', color: '#c7d2fe' }}
               >
                 <i className="pi pi-home text-xl"></i>
               </span>
               <div>
-                <span className="text-lg font-bold text-slate-800 block">
+                <span className="text-lg font-bold block" style={{ color: '#f8fafc' }}>
                   मध्य प्रदेश राज्य निर्वाचन आयोग
                 </span>
               </div>
             </div>
-            {/* Profile Info (moved from sidebar) */}
+            {/* Profile */}
             <div className="flex align-items-center gap-2">
-              <div
-                className="flex align-items-center justify-content-center bg-indigo-900"
-                style={{ height: '40px', minWidth: '60px', padding: '0 8px', borderRadius: '20px', background: '#312e81' }}
-              >
-                <span className="font-bold text-xs text-indigo-200">MPSEC</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <h5 className="m-0 text-slate-800 text-sm font-bold" style={{ color: '#1e293b' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'right' }}>
+                <h5 className="m-0 text-sm font-bold" style={{ color: '#f8fafc' }}>
                   MPSEC
                 </h5>
-                <span
-                  style={{ fontSize: '11px', color: '#4f46e5', fontWeight: 600 }}
-                >
+                <span style={{ fontSize: '11px', color: '#818cf8', fontWeight: 600 }}>
                   [प्रधान कार्यालय]
                 </span>
               </div>
+              <span
+                className="border-circle flex align-items-center justify-content-center"
+                style={{ width: '44px', height: '44px', background: 'rgba(99,102,241,0.18)', color: '#c7d2fe' }}
+              >
+                <i className="pi pi-user text-xl"></i>
+              </span>
             </div>
           </div>
           {/* 3. Render Routed Dashboard Viewport Screen */}

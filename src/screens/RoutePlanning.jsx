@@ -254,20 +254,26 @@ export default function RoutePlanning() {
   };
 
   // Handler for Inline Quick Assignment (SelectButton row levels)
-  const handleQuickAssign = (val, index) => {
+  const handleQuickAssign = (val, boothId) => {
+    const target = boothData.find((booth) => booth.id === boothId);
+    if (!target) return;
+
     // Overrides any previous assignment immediately. Clicking again toggles back to Unassigned
-    const currentAssignment = boothData[index].routeAssignment;
+    const currentAssignment = target.routeAssignment;
     const newRoute = (currentAssignment === val) ? 'Unassigned' : (val || 'Unassigned');
-    
-    const updated = boothData.map((booth, idx) => 
-      idx === index ? { ...booth, routeAssignment: newRoute } : booth
+
+    // Functional update guarantees we mutate only this booth (matched by its
+    // unique id) against the latest state, never an adjacent row.
+    setBoothData((prev) =>
+      prev.map((booth) =>
+        booth.id === boothId ? { ...booth, routeAssignment: newRoute } : booth
+      )
     );
-    setBoothData(updated);
-    
+
     toast.current.show({
       severity: 'success',
       summary: 'Quick Assign Applied',
-      detail: `Booth ${boothData[index].boothNumber} updated to ${newRoute}.`,
+      detail: `Booth ${target.boothNumber} updated to ${newRoute}.`,
       life: 1500
     });
   };
@@ -522,14 +528,6 @@ export default function RoutePlanning() {
           <h2 className="m-0 font-bold gradient-text text-3xl">Route Planning & Mapping</h2>
           <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Design official dispatch sequences, reorder polling stations, and allocate vehicles.</p>
         </div>
-        <div className="flex align-items-center gap-2">
-          <span className="gradient-header-badge">
-            <i className="pi pi-shield mr-2"></i>RO Command Panel
-          </span>
-          <span className="bg-indigo-100 text-indigo-700 px-3 py-2 border-round font-semibold text-xs border-1 border-indigo-200">
-            Sector Stage: Active Sequence
-          </span>
-        </div>
       </div>
 
       {/* Circular Sector Tabs Selection Panel */}
@@ -588,9 +586,14 @@ export default function RoutePlanning() {
                     onClick={() => handleSectorChange(sec.value)}
                   >
                     {/* Circular Avatar Badge */}
-                    <div 
-                      className={`flex align-items-center justify-content-center border-circle font-bold text-sm transition-all duration-300 ${isActive ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-100 text-slate-500'}`}
-                      style={{ width: '36px', height: '36px', minWidth: '36px', border: isActive ? '3px solid #818cf8' : '3px solid transparent' }}
+                    <div
+                      className={`flex align-items-center justify-content-center border-circle font-bold text-sm transition-all duration-300 ${isActive ? 'shadow-md' : ''}`}
+                      style={{
+                        width: '36px', height: '36px', minWidth: '36px',
+                        border: isActive ? '3px solid #818cf8' : '3px solid transparent',
+                        backgroundColor: isActive ? '#4f46e5' : '#f1f5f9',
+                        color: isActive ? '#ffffff' : '#64748b'
+                      }}
                     >
                       S{idx + 1}
                     </div>
@@ -810,9 +813,12 @@ export default function RoutePlanning() {
                   return (
                     <div className="flex justify-content-center align-items-center w-full">
                       <SelectButton
+                        key={`route-sb-${rowData.id}`}
                         value={rowData.routeAssignment}
                         options={inlineRouteOptions}
-                        onChange={(e) => handleQuickAssign(e.value, options.rowIndex)}
+                        optionLabel="label"
+                        optionValue="value"
+                        onChange={(e) => handleQuickAssign(e.value, rowData.id)}
                         className="p-button-sm font-semibold selectbutton-compact"
                       />
                     </div>
@@ -845,10 +851,8 @@ export default function RoutePlanning() {
           </div>
         ) : (
           <div 
-            className="flex gap-4 overflow-x-auto pb-4 pt-1 hide-scrollbar scroll-smooth w-full p-fluid"
-            style={{ 
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
+            className="flex gap-4 overflow-x-auto pb-4 pt-1 card-scroll scroll-smooth w-full p-fluid"
+            style={{
               WebkitOverflowScrolling: 'touch',
               flexFlow: 'row nowrap'
             }}

@@ -14,7 +14,7 @@ import {
 
 const COLORS = ['#10b981', '#fb923c']; // customized green and orange
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigate }) {
   const [kpis, setKpis] = useState({});
   const [vehicleOwnership, setVehicleOwnership] = useState([]);
   const [districtAlloc, setDistrictAlloc] = useState([]);
@@ -34,9 +34,28 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-container p-3 animate-fade-in">
-      <h3 style={{ margin: '0 0 20px 0', fontSize: '1.4rem', fontWeight: 700, color: '#1e293b' }}>
-        Logistics Command & Monitoring Dashboard
-      </h3>
+      <div className="flex align-items-center justify-content-between flex-wrap gap-2" style={{ margin: '0 0 20px 0' }}>
+        <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: '#1e293b' }}>
+          Logistics Command & Monitoring Dashboard
+        </h3>
+        <button
+          type="button"
+          onClick={() => onNavigate && onNavigate('vehicle-tracking')}
+          className="flex align-items-center gap-2 border-none cursor-pointer font-bold text-sm transition-all"
+          style={{
+            color: '#ffffff',
+            background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            boxShadow: '0 6px 16px rgba(99,102,241,0.28)'
+          }}
+        >
+          <span className="gps-pulse-dot" style={{ width: '8px', height: '8px', background: '#86efac' }}></span>
+          <i className="pi pi-compass"></i>
+          Live Vehicle Tracking
+          <i className="pi pi-arrow-right text-xs"></i>
+        </button>
+      </div>
 
       {/* KPI Grid */}
       <div className="grid">
