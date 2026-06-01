@@ -11,6 +11,9 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { SelectButton } from 'primereact/selectbutton';
 import { Calendar } from 'primereact/calendar';
+import { InputNumber } from 'primereact/inputnumber';
+import { Dialog } from 'primereact/dialog';
+
 
 /* ----------------------------------------------------
    1. SECTOR OFFICER APPOINTMENT SCREEN
@@ -1370,6 +1373,37 @@ export function VehicleAllocation({ onNext }) {
   const targetSector = sectors[0];
   const { completed: allocatedRoutes, total: totalRoutes, percent: globalProgress } = getSectorProgress(targetSector);
 
+  const handleNotifyOwners = () => {
+    const activeAllocations = targetSector.routes.filter(r => r.vehicleNo);
+
+    if (activeAllocations.length === 0) {
+      toast.current.show({
+        severity: 'warn',
+        summary: 'No Vehicles Assigned',
+        detail: 'Please link at least one vehicle to a route before sending notifications.',
+        life: 4000
+      });
+      return;
+    }
+
+    const details = [];
+    activeAllocations.forEach(route => {
+      const matchedVeh = acquiredVehicles.find(v => v.value === route.vehicleNo);
+      if (matchedVeh) {
+        const startPoint = route.pathName ? route.pathName.split(' to ')[0] : 'Vitran HQ';
+        const reportingTime = '06:00 AM';
+        details.push(`${matchedVeh.ownerName} (${matchedVeh.ownerMobile})`);
+      }
+    });
+
+    toast.current.show({
+      severity: 'success',
+      summary: 'Alerts Dispatched Successfully',
+      detail: `SMS sent to owners (${activeAllocations.length} routes: starting point and reporting time schedule).`,
+      life: 5000
+    });
+  };
+
   const handleSaveAllocations = () => {
     toast.current.show({
       severity: 'success',
@@ -1546,22 +1580,29 @@ export function VehicleAllocation({ onNext }) {
 
                     {/* Vehicle Owner Details */}
                     <div className="field col-12 p-0 m-0 flex flex-column gap-2 mb-2">
-                      <label className="text-10px font-extrabold uppercase tracking-wider text-slate-400" style={{ whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>Vehicle Owner Name</label>
+                      <label className="text-10px font-extrabold uppercase tracking-wider text-slate-400" style={{ whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>Vehicle Owner Details</label>
                       {isAssigned && matchedVehicle ? (
                         <div 
-                          className="flex align-items-center px-3 bg-white border-round-lg border-1 border-slate-200 animate-fade-in"
+                          className="flex flex-column justify-content-center px-3 py-2 bg-white border-round-lg border-1 border-slate-200 animate-fade-in"
                           style={{ 
-                            height: '40px', 
                             borderColor: '#10b981',
                             backgroundColor: '#ffffff',
                             boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.05)',
-                            gap: '8px'
+                            gap: '6px'
                           }}
                         >
-                          <i className="pi pi-user text-green-600 text-sm"></i>
-                          <span className="text-xs font-bold text-slate-700 truncate" title={matchedVehicle.ownerName}>
-                            {matchedVehicle.ownerName}
-                          </span>
+                          <div className="flex align-items-center gap-2">
+                            <i className="pi pi-user text-green-600 text-xs"></i>
+                            <span className="text-xs font-bold text-slate-700 truncate" title={matchedVehicle.ownerName}>
+                              {matchedVehicle.ownerName}
+                            </span>
+                          </div>
+                          <div className="flex align-items-center gap-2 border-top-1 pt-1" style={{ borderTop: '1px solid #f1f5f9' }}>
+                            <i className="pi pi-phone text-indigo-500 text-xs"></i>
+                            <span className="text-xs font-semibold text-slate-500 truncate" title={matchedVehicle.ownerMobile}>
+                              {matchedVehicle.ownerMobile}
+                            </span>
+                          </div>
                         </div>
                       ) : (
                         <div 
@@ -1679,18 +1720,27 @@ export function VehicleAllocation({ onNext }) {
 
       {/* Proceed actions */}
       <div className="col-12 mt-4 p-0">
-        <Card className="glass-panel flex align-items-center justify-content-between p-2 shadow-sm">
+        <Card className="glass-panel flex align-items-center justify-content-between p-2 shadow-sm animate-fade-in">
           <div className="flex flex-column gap-1">
             <span className="text-xs text-slate-500 font-medium">Verify that each sector route has been matched to an active RTO tag before releasing keys.</span>
             <span className="text-xs text-green-600 font-bold"><i className="pi pi-lock-open mr-1"></i>Security State: Forward Dispatch Roster Ready</span>
           </div>
-          <Button
-            label="Save Allocations & Proceed to Logs"
-            icon="pi pi-arrow-right"
-            className="p-button-primary p-button-lg px-4 py-3"
-            onClick={handleSaveAllocations}
-            style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)', border: 'none' }}
-          />
+          <div className="flex gap-2">
+            <Button
+              label="Notify Owners (Start Point & Time)"
+              icon="pi pi-send"
+              className="p-button-warning p-button-outlined p-button-lg px-4 py-3 font-semibold"
+              style={{ borderColor: '#f59e0b', color: '#d97706', borderRadius: '8px' }}
+              onClick={handleNotifyOwners}
+            />
+            <Button
+              label="Save Allocations & Proceed to Logs"
+              icon="pi pi-arrow-right"
+              className="p-button-primary p-button-lg px-4 py-3 font-semibold"
+              onClick={handleSaveAllocations}
+              style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)', border: 'none', borderRadius: '8px' }}
+            />
+          </div>
         </Card>
       </div>
 
@@ -1703,71 +1753,1780 @@ export function VehicleAllocation({ onNext }) {
 ---------------------------------------------------- */
 export function TransitLog({ onNext }) {
   const toast = useRef(null);
+
+  // 1. Manifest States
   const [driverName, setDriverName] = useState('Kamlesh Solanki');
-  const [driverLicense, setDriverLicense] = useState('DL-04-2021008892');
-  const [peethaseenName, setPeethaseenName] = useState('Shri S. K. Dwivedi (PO-1)');
+  const [driverMobile, setDriverMobile] = useState('+91 94250 12345');
+  const [vehicleType, setVehicleType] = useState('Loading van');
+  const [vehicleNo, setVehicleNo] = useState('MP04-CE-1025');
+  const [ownerName, setOwnerName] = useState('PWD (Public Works Dept)');
+  const [fuelAmount, setFuelAmount] = useState(45);
+  const [fuelPhoto, setFuelPhoto] = useState(null);
+  const [reportingTime, setReportingTime] = useState(new Date('2026-05-30T06:00:00'));
 
-  const logRecords = [
-    { date: '2026-05-27', time: '08:00', start: 'RO HQ Office', lastBooth: 'Starting HQ', milometer: '12,450 km', reason: 'Initial Deployment Rollout' },
-    { date: '2026-05-27', time: '09:30', start: 'Sarangpur Village', lastBooth: 'Booth 101', milometer: '12,455 km', reason: 'EVM Machine Safe Verification' },
-    { date: '2026-05-27', time: '11:00', start: 'Khilchipur Village', lastBooth: 'Booth 102', milometer: '12,463 km', reason: 'Mock Poll Verification Audit' }
-  ];
+  // 2. Stepper States
+  const [activeStep, setActiveStep] = useState(0);
+  const [showReportDialog, setShowReportDialog] = useState(false);
 
-  const handleDscSign = () => {
-    toast.current.show({ severity: 'success', summary: 'DSC Signed Successfully', detail: 'Returning Officer (RO) digital certificate verified and sealed. Log Locked.', life: 4000 });
+
+  // Step 1 states
+  const [startPoint, setStartPoint] = useState('Vitran Kendra HQ - Sarangpur');
+  const [step1Time, setStep1Time] = useState(null);
+  const [step1Milo, setStep1Milo] = useState(12450);
+  const [isDepartSigned, setIsDepartSigned] = useState(false);
+  const [startPointGPS, setStartPointGPS] = useState(null);
+  const [isCapturingGPS1, setIsCapturingGPS1] = useState(false);
+
+  // Step 2 states
+  const [step2Time, setStep2Time] = useState(null);
+  const [placeName, setPlaceName] = useState('Booth 101 - Barkhera School');
+  const [step2Milo, setStep2Milo] = useState(null);
+  const [step2Photo, setStep2Photo] = useState(null);
+  const [boothGPS, setBoothGPS] = useState(null);
+  const [isCapturingGPS2, setIsCapturingGPS2] = useState(false);
+
+  // Step 3 states
+  const [step3Time, setStep3Time] = useState(null);
+  const [step3Milo, setStep3Milo] = useState(null);
+
+  // Step 4 states
+  const [step4Time, setStep4Time] = useState(null);
+  const [step4Milo, setStep4Milo] = useState(null);
+  const [isReturnSigned, setIsReturnSigned] = useState(false);
+  const [isLogClosed, setIsLogClosed] = useState(false);
+  const [returnGPS, setReturnGPS] = useState(null);
+  const [isCapturingGPS4, setIsCapturingGPS4] = useState(false);
+
+  const vehicleLookup = {
+    'MP04-CE-1025': { type: 'Loading van', owner: 'PWD (Public Works Dept)' },
+    'MP04-AA-1111': { type: 'Car', owner: 'Ramesh Chandra (Private)' },
+    'MP04-BB-2222': { type: 'Bus', owner: 'Verma Travels Agency' },
+    'MP04-CC-3333': { type: 'Loading van', owner: 'Sita Ram Logistics' },
+    'MP09-XY-9999': { type: 'Car', owner: 'Anil Kumar Jain' },
+    'MP09-ZZ-8888': { type: 'Bus', owner: 'Dhar Transport Services' },
+    'MP09-AB-1234': { type: 'Loading van', owner: 'Panchayat Supply Corp' }
   };
 
-  const handlePrint = () => {
-    window.print();
+  const handleVehicleNoChange = (val) => {
+    setVehicleNo(val);
+    const normalizedInput = val.replace(/[\s-]/g, '').toUpperCase();
+    const lookupKey = Object.keys(vehicleLookup).find(key => {
+      return key.replace(/[\s-]/g, '').toUpperCase() === normalizedInput;
+    });
+
+    if (lookupKey) {
+      const match = vehicleLookup[lookupKey];
+      setVehicleType(match.type);
+      setOwnerName(match.owner);
+      toast.current.show({
+        severity: 'info',
+        summary: 'Vehicle Details Autofilled',
+        detail: `Resolved plate ${lookupKey}. Type: ${match.type}, Owner: ${match.owner}`,
+        life: 2500
+      });
+    }
+  };
+
+  const vehicleTypeOptions = [
+    { label: 'Loading van', value: 'Loading van' },
+    { label: 'Car', value: 'Car' },
+    { label: 'Bus', value: 'Bus' }
+  ];
+
+  const startPointOptions = [
+    { label: 'Vitran Kendra HQ - Sarangpur', value: 'Vitran Kendra HQ - Sarangpur' },
+    { label: 'Vitran Kendra HQ - Dhar', value: 'Vitran Kendra HQ - Dhar' },
+    { label: 'Vitran Kendra HQ - Badnawar', value: 'Vitran Kendra HQ - Badnawar' }
+  ];
+
+  const logCurrentTime = (setter) => {
+    setter(new Date());
+    toast.current.show({
+      severity: 'info',
+      summary: 'Timestamp Logged',
+      detail: `Recorded: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      life: 2000
+    });
+  };
+
+  const capturePhoto = (setter, label) => {
+    setter(`captured_${Date.now()}.jpg`);
+    toast.current.show({
+      severity: 'success',
+      summary: 'Photo Captured',
+      detail: `Successfully captured and geotagged ${label}.`,
+      life: 2500
+    });
+  };
+
+  const captureGPS = (step, setter, label, setCapturing) => {
+    setCapturing(true);
+    toast.current.show({
+      severity: 'info',
+      summary: 'Geotag Request',
+      detail: 'Pinging satellite node for telemetry...',
+      life: 1000
+    });
+    setTimeout(() => {
+      setCapturing(false);
+      let lat = '23.5644';
+      let lon = '76.5122';
+      if (step === 2) {
+        lat = '23.5912';
+        lon = '76.4831';
+      }
+      setter(`${lat}° N, ${lon}° E`);
+      toast.current.show({
+        severity: 'success',
+        summary: 'GPS Signal Locked',
+        detail: `Captured coordinates for ${label}.`,
+        life: 2500
+      });
+    }, 800);
+  };
+
+  const handleDepartSign = () => {
+    if (!step1Time || !step1Milo || !startPointGPS) {
+      toast.current.show({
+        severity: 'error',
+        summary: 'e-Sign Blocked',
+        detail: 'Please capture GPS Location, log leaving time, and enter start Milometer reading first.',
+        life: 3500
+      });
+      return;
+    }
+    setIsDepartSigned(true);
+    toast.current.show({
+      severity: 'success',
+      summary: 'Departure Signed',
+      detail: 'Departure log cryptographically signed by PO.',
+      life: 3000
+    });
+  };
+
+  const handleFinalSign = () => {
+    if (!isDepartSigned) {
+      toast.current.show({ severity: 'error', summary: 'Verification Failed', detail: 'Step 1 Departure is not e-Signed.', life: 3000 });
+      return;
+    }
+    if (!step2Time || !step2Milo || !boothGPS) {
+      toast.current.show({ severity: 'error', summary: 'Verification Failed', detail: 'Step 2 Arrival details (including GPS location) are incomplete.', life: 3000 });
+      return;
+    }
+    if (!step3Time || !step3Milo) {
+      toast.current.show({ severity: 'error', summary: 'Verification Failed', detail: 'Step 3 Return Departure details are incomplete.', life: 3000 });
+      return;
+    }
+    if (!step4Time || !step4Milo || !returnGPS) {
+      toast.current.show({ severity: 'error', summary: 'Verification Failed', detail: 'Step 4 Return Arrival details (including GPS location) are incomplete.', life: 3000 });
+      return;
+    }
+
+    setIsReturnSigned(true);
+    setIsLogClosed(true);
+
+    toast.current.show({
+      severity: 'success',
+      summary: 'Transit Log Closed Successfully',
+      detail: 'Trip Sheet has been finalized, DSC e-Signed, and uploaded to DEO HQ.',
+      life: 5000
+    });
+
+    if (onNext) {
+      setTimeout(() => onNext('vehicle-release'), 2500);
+    }
+  };
+
+  const getStepContainerStyle = (stepIndex) => {
+    if (activeStep === stepIndex) {
+      return {
+        borderLeft: '4px solid #6366f1',
+        backgroundColor: '#f8fafc',
+        padding: '24px',
+        borderRadius: '12px',
+        transition: 'all 0.3s ease',
+        marginTop: '10px',
+        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.04)'
+      };
+    } else if (activeStep > stepIndex) {
+      return {
+        borderLeft: '4px solid #10b981',
+        backgroundColor: '#f0fdf4',
+        padding: '20px',
+        borderRadius: '12px',
+        transition: 'all 0.3s ease',
+        marginTop: '10px'
+      };
+    } else {
+      return {
+        borderLeft: '4px solid #cbd5e1',
+        backgroundColor: '#ffffff',
+        padding: '20px',
+        borderRadius: '12px',
+        opacity: 0.5,
+        transition: 'all 0.3s ease',
+        marginTop: '10px'
+      };
+    }
+  };
+
+  const steps = [
+    { 
+      index: 0, 
+      title: 'Vitran Departure', 
+      icon: 'pi pi-building', 
+      getCompleted: () => isDepartSigned, 
+      completedLabel: 'Departed' 
+    },
+    { 
+      index: 1, 
+      title: 'Booth Arrival', 
+      icon: 'pi pi-flag', 
+      getCompleted: () => step2Time && step2Milo && step2Milo >= step1Milo && boothGPS, 
+      completedLabel: 'Arrived' 
+    },
+    { 
+      index: 2, 
+      title: 'Return Leaving', 
+      icon: 'pi pi-sign-out', 
+      getCompleted: () => step3Time && step3Milo && (!step2Milo || step3Milo >= step2Milo), 
+      completedLabel: 'Departed' 
+    },
+    { 
+      index: 3, 
+      title: 'Vitran Return', 
+      icon: 'pi pi-check-circle', 
+      getCompleted: () => isLogClosed, 
+      completedLabel: 'Returned' 
+    }
+  ];
+
+  let maxUnlockedStep = 0;
+  if (isDepartSigned) {
+    maxUnlockedStep = 1;
+    if (step2Time && step2Milo && step2Milo >= step1Milo && boothGPS) {
+      maxUnlockedStep = 2;
+      if (step3Time && step3Milo && (!step2Milo || step3Milo >= step2Milo)) {
+        maxUnlockedStep = 3;
+      }
+    }
+  }
+
+  const handlePrintReport = () => {
+    const printWindow = window.open('', '_blank', 'width=900,height=1100');
+    if (!printWindow) {
+      toast.current.show({
+        severity: 'error',
+        summary: 'Popup Blocked',
+        detail: 'Please allow popups to print the report.',
+        life: 3000
+      });
+      return;
+    }
+
+    const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-GB') : '................';
+    const formatTime = (date) => date ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '................';
+
+    const trip1Km = step2Milo && step1Milo && step2Milo >= step1Milo ? (step2Milo - step1Milo) : '................';
+    const trip2Km = step4Milo && step3Milo && step4Milo >= step3Milo ? (step4Milo - step3Milo) : '................';
+
+    let tableRowsHtml = '';
+    
+    // Row 1: Departure
+    tableRowsHtml += `
+      <tr>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step1Time ? formatDate(step1Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step1Time ? formatTime(step1Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step2Time ? formatTime(step2Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step1Milo ? step1Milo : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step2Milo ? step2Milo : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${trip1Km}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${startPoint ? startPoint.split(' - ')[0] : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${placeName ? placeName.split(' - ')[0] : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">Polling Party</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${fuelAmount ? `${fuelAmount} L` : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${isDepartSigned ? 'e-Signed' : '................'}</td>
+      </tr>
+    `;
+
+    // Row 2: Return
+    tableRowsHtml += `
+      <tr>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step3Time ? formatDate(step3Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step3Time ? formatTime(step3Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step4Time ? formatTime(step4Time) : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step3Milo ? step3Milo : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step4Milo ? step4Milo : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${trip2Km}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${placeName ? placeName.split(' - ')[0] : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${startPoint ? startPoint.split(' - ')[0] : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${step3Time ? 'Poll Party Return' : '................'}</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+        <td style="border: 1px solid #000; padding: 6px 4px;">${isReturnSigned ? 'e-Signed' : '................'}</td>
+      </tr>
+    `;
+
+    // 8 additional empty rows to match printed form height
+    for (let i = 3; i <= 10; i++) {
+      tableRowsHtml += `
+        <tr>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+          <td style="border: 1px solid #000; padding: 6px 4px;">................</td>
+        </tr>
+      `;
+    }
+
+    const documentContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>वाहन के आवागमन का हिसाब पत्रक (लॉग कार्ड)</title>
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&family=Outfit:wght@400;700&display=swap');
+          
+          @page {
+            size: A4 portrait;
+            margin: 0.4in;
+          }
+          
+          body {
+            font-family: 'Noto Sans Devanagari', 'Outfit', sans-serif;
+            color: #000;
+            background-color: #fff;
+            margin: 0;
+            padding: 0;
+            font-size: 11px;
+            line-height: 1.5;
+          }
+          
+          .print-card-wrapper {
+            border: 2px solid #000;
+            padding: 20px;
+            background: #fff;
+            position: relative;
+            box-sizing: border-box;
+            min-height: 98%;
+          }
+          
+          .card-header-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 25px;
+            border-bottom: 2px double #000;
+            padding-bottom: 8px;
+          }
+          
+          .meta-grid-container {
+            display: table;
+            width: 100%;
+            margin-bottom: 25px;
+          }
+          
+          .meta-column {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+          }
+          
+          .meta-column:first-child {
+            padding-right: 15px;
+          }
+          
+          .meta-column:last-child {
+            padding-left: 15px;
+          }
+          
+          .meta-field-row {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-end;
+          }
+          
+          .meta-label {
+            font-weight: 700;
+            white-space: nowrap;
+            margin-right: 5px;
+          }
+          
+          .meta-value-line {
+            border-bottom: 1px dashed #000;
+            flex-grow: 1;
+            padding-left: 5px;
+            font-weight: 400;
+            min-height: 16px;
+          }
+          
+          .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            text-align: center;
+          }
+          
+          .log-table th, .log-table td {
+            border: 1px solid #000;
+            padding: 5px 3px;
+            font-size: 9px;
+            vertical-align: middle;
+            word-wrap: break-word;
+          }
+          
+          .log-table th {
+            font-weight: 700;
+            background-color: #f2f2f2;
+          }
+          
+          .log-table .header-parent {
+            font-size: 10px;
+          }
+          
+          .log-table .col-numbers-row td {
+            font-weight: 700;
+            background-color: #eaeaea;
+            font-size: 9px;
+            padding: 2px;
+          }
+          
+          .footer-signature-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 60px;
+            padding: 0 10px;
+          }
+          
+          .signature-box {
+            text-align: center;
+            width: 200px;
+          }
+          
+          .signature-line {
+            border-top: 1px solid #000;
+            margin-bottom: 5px;
+            width: 100%;
+          }
+          
+          .signature-label {
+            font-weight: 700;
+            font-size: 11px;
+          }
+          
+          @media print {
+            body {
+              background-color: #fff;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="print-card-wrapper">
+          <div class="card-header-title">वाहन के आवागमन का हिसाब पत्रक (लॉग कार्ड)</div>
+          
+          <div class="meta-grid-container">
+            <div class="meta-column">
+              <div class="meta-field-row">
+                <span class="meta-label">ड्राइवर का नाम:</span>
+                <span class="meta-value-line">${driverName || '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">वाहन नंबर:</span>
+                <span class="meta-value-line">${vehicleNo || '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">ड्यूटी पर रिपोर्ट करने का समय व तारीख:</span>
+                <span class="meta-value-line">${reportingTime ? formatDate(reportingTime) + '  ' + formatTime(reportingTime) : '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">ड्यूटी से छूटने का समय व तारीख:</span>
+                <span class="meta-value-line">${step4Time ? formatDate(step4Time) + '  ' + formatTime(step4Time) : '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">उपयोगकर्ता अधिकारी का नाम:</span>
+                <span class="meta-value-line">Shri S. K. Dwivedi</span>
+              </div>
+            </div>
+            
+            <div class="meta-column">
+              <div class="meta-field-row">
+                <span class="meta-label">वाहन मालिक/विभाग का नाम:</span>
+                <span class="meta-value-line">${ownerName || '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">वाहन की किस्म:</span>
+                <span class="meta-value-line">${vehicleType || '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">डीजल/पेट्रोल की मात्रा:</span>
+                <span class="meta-value-line">${fuelAmount ? `${fuelAmount} L` : '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">माईलोमीटर रीडिंग (On Reporting):</span>
+                <span class="meta-value-line">${step1Milo ? `${step1Milo} km` : '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">माईलोमीटर रीडिंग (On Releasing):</span>
+                <span class="meta-value-line">${step4Milo ? `${step4Milo} km` : '..........................................................'}</span>
+              </div>
+              <div class="meta-field-row">
+                <span class="meta-label">पदनाम:</span>
+                <span class="meta-value-line">Presiding Officer (PO-1)</span>
+              </div>
+            </div>
+          </div>
+          
+          <table class="log-table">
+            <thead>
+              <tr class="header-parent">
+                <th rowspan="2">तारीख</th>
+                <th colspan="2">समय</th>
+                <th colspan="2">माईलोमीटर रीडिंग</th>
+                <th rowspan="2">कितने किलोमीटर यात्रा की</th>
+                <th colspan="2">वे स्थान जहाँ गए</th>
+                <th rowspan="2">यात्रा का प्रयोजन</th>
+                <th rowspan="2">पेट्रोल / डीजल, या मोबिल ऑयल जो लिया</th>
+                <th rowspan="2">उपयोगकर्ता अधिकारी के हस्ताक्षर</th>
+              </tr>
+              <tr>
+                <th>बजे से</th>
+                <th>बजे तक</th>
+                <th>प्रस्थान के समय</th>
+                <th>वापसी के समय</th>
+                <th>कहाँ से</th>
+                <th>कहाँ तक</th>
+              </tr>
+              <tr class="col-numbers-row">
+                <td>1</td>
+                <td>2</td>
+                <td>3</td>
+                <td>4</td>
+                <td>5</td>
+                <td>6</td>
+                <td>7</td>
+                <td>8</td>
+                <td>9</td>
+                <td>10</td>
+                <td>11</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+          
+          <div class="footer-signature-container">
+            <div class="signature-box">
+              <div class="signature-line"></div>
+              <div class="signature-label">वाहन चालक के हस्ताक्षर</div>
+            </div>
+            <div class="signature-box">
+              <div class="signature-line"></div>
+              <div class="signature-label">उपयोगकर्ता के हस्ताक्षर</div>
+            </div>
+          </div>
+        </div>
+        
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+              window.close();
+            }, 500);
+          }
+        </script>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(documentContent);
+    printWindow.document.close();
   };
 
   return (
     <div className="grid animate-fade-in">
       <Toast ref={toast} />
-      <div className="col-12 flex align-items-center justify-content-between mb-2">
+      
+      {/* Top Header Panel */}
+      <div className="col-12 flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Active Transit Log (Trip Sheet)</h2>
-          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Real-time logbook tracking EVM distribution transits, milometer readings, and sector checkpoints.</p>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Transit Log</h2>
+          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Po-1 Console • Log trip timeline, milometer readings, and digital signatures progressively.</p>
         </div>
-        <div className="flex gap-2">
-          <Button label="Print Trip Log" icon="pi pi-print" className="p-button-outlined" onClick={handlePrint} />
-          <Button label="Sign with DSC" icon="pi pi-key" className="p-button-success" onClick={handleDscSign} />
-        </div>
+        <Button 
+          label="Download report" 
+          icon="pi pi-print" 
+          className="p-button-outlined p-button-indigo font-bold"
+          onClick={() => setShowReportDialog(true)}
+          style={{ borderRadius: '8px' }}
+        />
       </div>
 
-      <div className="col-12">
-        <Card className="glass-panel mb-4" title={<span className="text-base font-bold text-slate-700"><i className="pi pi-id-card mr-2 text-primary"></i>Transit Personnel Credentials</span>}>
-          <div className="p-fluid grid">
-            <div className="field col-12 md:col-4">
-              <label className="font-semibold text-sm text-slate-600 block mb-2">Driver Name</label>
-              <InputText value={driverName} onChange={(e) => setDriverName(e.target.value)} />
-            </div>
-            <div className="field col-12 md:col-4">
-              <label className="font-semibold text-sm text-slate-600 block mb-2">Driver License ID</label>
-              <InputText value={driverLicense} onChange={(e) => setDriverLicense(e.target.value)} />
-            </div>
-            <div className="field col-12 md:col-4">
-              <label className="font-semibold text-sm text-slate-600 block mb-2">Peethaseen Adhikari (Presiding Officer)</label>
-              <InputText value={peethaseenName} onChange={(e) => setPeethaseenName(e.target.value)} />
+      {/* 1. Trip Manifest (Top Summary Card) */}
+      <div className="col-12 mb-4">
+        <Card 
+          className="glass-panel p-0 border-0" 
+          style={{ borderRadius: '16px', overflow: 'hidden', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.05)' }}
+        >
+          {/* Sleek Light Top Header Banner */}
+          <div 
+            className="flex justify-content-between align-items-center flex-wrap gap-3"
+            style={{ 
+              background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)', 
+              color: '#1e293b', 
+              padding: '18px 24px',
+              borderBottom: '1px solid #e2e8f0'
+            }}
+          >
+            <span className="text-xl font-bold flex align-items-center" style={{ color: '#1e293b', letterSpacing: '0.01em' }}>
+              <i className="pi pi-id-card text-indigo-600 mr-2.5 text-xl"></i>
+              PO Operational Briefing Board
+            </span>
+            <span 
+              className="text-xs font-bold px-3 py-1.5 border-round-pill flex align-items-center gap-1.5 shadow-2xs"
+              style={{ backgroundColor: '#e0e7ff', color: '#4f46e5', border: '1px solid #c7d2fe' }}
+            >
+              <i className="pi pi-verified text-xs text-indigo-600"></i>
+              Active Command Console
+            </span>
+          </div>
+
+          <div className="p-4 bg-white/40">
+            <div className="grid">
+              
+              {/* Profile Card A: Operational PO & Driver Profile */}
+              <div className="col-12 lg:col-4 mb-3 lg:mb-0">
+                <div 
+                  className="p-3 border-round-xl border-1 flex flex-column gap-3 h-full animate-fade-in"
+                  style={{ 
+                    borderColor: '#e2e8f0', 
+                    backgroundColor: '#ffffff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.01)',
+                    borderLeft: '4px solid #6366f1'
+                  }}
+                >
+                  <span className="text-xs font-extrabold uppercase text-indigo-600 tracking-wider flex align-items-center gap-2">
+                    <i className="pi pi-user text-xs"></i>
+                    I. PO & Driver Profile
+                  </span>
+                  
+                  <div className="flex flex-column gap-3 mt-1">
+                    <div className="flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Presiding Officer</span>
+                      <div 
+                        className="flex align-items-center gap-2 px-3 bg-slate-50/80 border-1 border-slate-200 cursor-not-allowed w-full"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      >
+                        <i className="pi pi-shield text-indigo-500 text-sm"></i>
+                        <span className="text-xs font-extrabold text-slate-700">Shri S. K. Dwivedi (PO-1)</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Driver Name</span>
+                      <InputText 
+                        value={driverName} 
+                        onChange={(e) => setDriverName(e.target.value)} 
+                        placeholder="Enter Name"
+                        className="p-inputtext-sm font-semibold bg-white border-1 border-slate-200"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+
+                    <div className="flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Driver Contact Phone</span>
+                      <InputText 
+                        value={driverMobile} 
+                        onChange={(e) => setDriverMobile(e.target.value)} 
+                        placeholder="Enter Number"
+                        className="p-inputtext-sm font-semibold bg-white border-1 border-slate-200"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Profile Card B: Secured Vehicle & Fuel Logbook */}
+              <div className="col-12 lg:col-8">
+                <div 
+                  className="p-3 border-round-xl border-1 flex flex-column gap-3 h-full animate-fade-in"
+                  style={{ 
+                    borderColor: '#e2e8f0', 
+                    backgroundColor: '#ffffff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.01)',
+                    borderLeft: '4px solid #8b5cf6'
+                  }}
+                >
+                  <span className="text-xs font-extrabold uppercase text-purple-600 tracking-wider flex align-items-center gap-2">
+                    <i className="pi pi-truck text-xs"></i>
+                    II. Vehicle & Fuel Logbook
+                  </span>
+
+                  <div className="p-fluid grid mt-1 row-gap-3">
+                    <div className="field col-12 md:col-6 flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Vehicle Plate Number</span>
+                      <InputText 
+                        value={vehicleNo} 
+                        onChange={(e) => handleVehicleNoChange(e.target.value)} 
+                        placeholder="Enter Plate"
+                        className="p-inputtext-sm font-semibold"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+
+                    <div className="field col-12 md:col-6 flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Vehicle Type</span>
+                      <InputText 
+                        value={vehicleType} 
+                        readOnly 
+                        placeholder="Waiting for Plate No..."
+                        className="p-inputtext-sm font-semibold bg-slate-100/50 text-slate-500 cursor-not-allowed"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+
+                    <div className="field col-12 md:col-6 flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Registered Owner Name</span>
+                      <InputText 
+                        value={ownerName} 
+                        onChange={(e) => setOwnerName(e.target.value)} 
+                        placeholder="Enter Owner"
+                        className="p-inputtext-sm font-semibold"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+
+                    <div className="field col-12 md:col-6 flex flex-column gap-1">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Reporting Schedule Date & Time</span>
+                      <Calendar 
+                        value={reportingTime} 
+                        onChange={(e) => setReportingTime(e.value)} 
+                        showTime 
+                        hourFormat="12" 
+                        placeholder="Select Schedule"
+                        className="p-inputtext-sm font-semibold"
+                        style={{ height: '38px', borderRadius: '6px' }}
+                      />
+                    </div>
+
+                    <div className="field col-12 flex flex-column gap-1 m-0">
+                      <span className="text-9px font-extrabold text-slate-400 uppercase tracking-widest">Pre-Trip Fuel Log</span>
+                      <div className="grid m-0 p-0 align-items-center">
+                        <div className="col-12 sm:col-5 p-0 pr-2">
+                          <InputNumber 
+                            value={fuelAmount} 
+                            onValueChange={(e) => setFuelAmount(e.value)} 
+                            placeholder="Litres" 
+                            suffix=" L"
+                            className="p-inputtext-sm font-semibold w-full"
+                            style={{ height: '38px', borderRadius: '6px' }}
+                          />
+                        </div>
+                        <div className="col-12 sm:col-7 p-0 mt-2 sm:mt-0">
+                          <Button 
+                            type="button" 
+                            icon={fuelPhoto ? "pi pi-check-circle" : "pi pi-camera"} 
+                            label={fuelPhoto ? "Receipt OK" : "Capture Fuel Photo"} 
+                            className={fuelPhoto ? "p-button-success font-bold w-full" : "p-button-outlined p-button-secondary font-bold w-full"} 
+                            onClick={() => capturePhoto(setFuelPhoto, 'Fuel Receipt Photo')} 
+                            style={{ height: '38px', borderRadius: '6px' }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         </Card>
-
-        <Card className="glass-panel" title={<span className="text-base font-bold text-slate-700"><i className="pi pi-map mr-2 text-primary"></i>Chronological GPS Checkpoint Logbook</span>}>
-          <DataTable value={logRecords} className="p-datatable-sm" responsiveLayout="scroll">
-            <Column field="date" header="Date"></Column>
-            <Column field="time" header="Hour / Time"></Column>
-            <Column field="start" header="Current Station Location"></Column>
-            <Column field="lastBooth" header="Last Visited Booth" body={(r) => <span className="font-bold text-indigo-600">{r.lastBooth}</span>}></Column>
-            <Column field="milometer" header="Milometer Reading" body={(r) => <span className="font-semibold text-slate-700">{r.milometer}</span>}></Column>
-            <Column field="reason" header="Operational Travel Reason"></Column>
-          </DataTable>
-
-          <div className="flex justify-content-end mt-4">
-            <Button label="Proceed to Release Verification" icon="pi pi-arrow-right" className="px-4 py-2" onClick={() => onNext('vehicle-release')} />
-          </div>
-        </Card>
       </div>
+
+      {/* 2. Journey Log (4 Vertical Cards Scrolling List) */}
+      <div className="col-12 flex flex-column gap-3 animate-fade-in mt-2">
+        <div className="flex align-items-center gap-2 mb-1 px-1">
+          <i className="pi pi-compass text-indigo-500 text-xl"></i>
+          <h3 className="m-0 font-bold text-slate-800 text-lg">Journey Log Tracker</h3>
+        </div>
+
+        {/* Horizontal Step Tracker */}
+        {(() => {
+          const currentActiveIdx = isLogClosed ? -1
+            : !!step3Time    ? 3
+            : !!step2Time    ? 2
+            : isDepartSigned ? 1
+            : 0;
+
+          const stages = [
+            { label: 'Starting from\nVitran Kendra', icon: 'pi-home',                  color: '#6366f1', bg: '#eef2ff', border: '#c7d2fe', glow: 'rgba(99,102,241,0.35)',  done: isDepartSigned },
+            { label: 'Last\nPolling Booth',          icon: 'pi-flag',                  color: '#f59e0b', bg: '#fffbeb', border: '#fde68a', glow: 'rgba(245,158,11,0.35)',  done: !!step2Time   },
+            { label: 'Starting from\nLast Booth',    icon: 'pi-arrow-right-arrow-left', color: '#8b5cf6', bg: '#faf5ff', border: '#e9d5ff', glow: 'rgba(139,92,246,0.35)', done: !!step3Time   },
+            { label: 'Back to\nVitran Kendra',       icon: 'pi-check-circle',           color: '#10b981', bg: '#f0fdf4', border: '#a7f3d0', glow: 'rgba(16,185,129,0.35)', done: isLogClosed   }
+          ];
+
+          // Build a flat array: [node, connector, node, connector, ..., node]
+          const items = [];
+          stages.forEach((stage, idx) => {
+            const isActive = idx === currentActiveIdx;
+            items.push(
+              <div key={`node-${idx}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                <div
+                  style={{
+                    width: '46px',
+                    height: '46px',
+                    borderRadius: '50%',
+                    background: stage.done ? stage.bg : isActive ? stage.bg : '#f1f5f9',
+                    border: `2px solid ${stage.done ? stage.border : isActive ? stage.border : '#e2e8f0'}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: stage.done
+                      ? `0 0 0 5px ${stage.bg}`
+                      : isActive
+                      ? `0 0 0 5px ${stage.bg}, 0 0 16px 4px ${stage.glow}`
+                      : 'none',
+                    transition: 'all 0.3s',
+                    animation: isActive ? 'pulse-glow 1.8s ease-in-out infinite' : 'none'
+                  }}
+                >
+                  <i
+                    className={`pi ${stage.icon} text-sm`}
+                    style={{ color: stage.done ? stage.color : isActive ? stage.color : '#94a3b8' }}
+                  ></i>
+                </div>
+                <span style={{
+                  fontSize: '9px',
+                  fontWeight: isActive ? 800 : 600,
+                  color: stage.done ? '#374151' : isActive ? stage.color : '#94a3b8',
+                  lineHeight: '1.4',
+                  whiteSpace: 'pre-line',
+                  maxWidth: '84px',
+                  textAlign: 'center',
+                  marginTop: '8px'
+                }}>
+                  {stage.label}
+                </span>
+              </div>
+            );
+            if (idx < stages.length - 1) {
+              const nextDone = stages[idx + 1].done;
+              items.push(
+                <div key={`line-${idx}`} style={{
+                  flex: 1,
+                  height: '2px',
+                  alignSelf: 'flex-start',
+                  marginTop: '23px',
+                  borderRadius: '2px',
+                  background: nextDone
+                    ? `linear-gradient(90deg, ${stage.color}, ${stages[idx + 1].color})`
+                    : stage.done
+                    ? `linear-gradient(90deg, ${stage.color}, #e2e8f0)`
+                    : '#e2e8f0',
+                  transition: 'all 0.3s'
+                }}></div>
+              );
+            }
+          });
+
+          return (
+            <div style={{
+              background: 'linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)',
+              borderRadius: '16px',
+              padding: '20px 28px 16px',
+              border: '1px solid #e2e8f0',
+              marginBottom: '4px',
+              boxSizing: 'border-box'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}>
+                {items}
+              </div>
+            </div>
+          );
+        })()}
+
+        <div 
+          className="flex gap-4 overflow-x-auto pb-4 pt-1 hide-scrollbar scroll-smooth w-full p-fluid"
+          style={{ 
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            WebkitOverflowScrolling: 'touch',
+            flexFlow: 'row nowrap'
+          }}
+        >
+          {/* Card 1: Vitran Departure */}
+          <div style={{ width: '380px', flexShrink: 0 }}>
+            <Card 
+              className="glass-panel h-full" 
+              style={{ 
+                borderTop: isDepartSigned ? '6px solid #10b981' : '6px solid #6366f1',
+                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)',
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+              }}
+              title={
+                <div className="flex justify-content-between align-items-center pb-2" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <span className="text-base font-bold text-slate-800 flex align-items-center">
+                    <div 
+                      className="flex align-items-center justify-content-center border-circle font-bold"
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        backgroundColor: isDepartSigned ? '#ecfdf5' : '#e0e7ff',
+                        color: isDepartSigned ? '#10b981' : '#6366f1',
+                        border: isDepartSigned ? '1.5px solid #a7f3d0' : '1.5px solid #c7d2fe',
+                        fontSize: '12px',
+                        marginRight: '10px'
+                      }}
+                    >
+                      <i className="pi pi-building text-xs"></i>
+                    </div>
+                    1. Vitran Departure
+                  </span>
+                  <span 
+                    className="text-10px font-extrabold px-2.5 py-1 border-round uppercase"
+                    style={{ 
+                      backgroundColor: isDepartSigned ? '#d1fae5' : '#e0e7ff', 
+                      color: isDepartSigned ? '#059669' : '#4f46e5'
+                    }}
+                  >
+                    {isDepartSigned ? 'Departed' : 'In Progress'}
+                  </span>
+                </div>
+              }
+            >
+              <div className="p-fluid flex flex-column gap-3 mt-1">
+                {/* Starting Point */}
+                <div className="field flex flex-column gap-1.5">
+                  <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                    <i className="pi pi-map-marker text-indigo-500 mr-1.5 text-xs"></i>
+                    Starting Point
+                  </label>
+                  <div className="flex gap-2 align-items-center">
+                    <Dropdown 
+                      value={startPoint} 
+                      options={startPointOptions} 
+                      onChange={(e) => setStartPoint(e.value)} 
+                      disabled={isDepartSigned}
+                      placeholder="Select Starting Point" 
+                      className="p-inputtext-sm font-semibold flex-1"
+                      style={{ height: '40px', borderRadius: '8px' }}
+                    />
+                    <Button 
+                      type="button" 
+                      icon={isCapturingGPS1 ? "pi pi-spin pi-spinner" : (startPointGPS ? "pi pi-check" : "pi pi-globe")} 
+                      className={startPointGPS ? "p-button-success font-bold" : "p-button-outlined p-button-warning font-bold"} 
+                      onClick={() => captureGPS(1, setStartPointGPS, 'Starting Point', setIsCapturingGPS1)} 
+                      disabled={isCapturingGPS1 || isDepartSigned}
+                      style={{ height: '40px', width: '40px', borderRadius: '8px', padding: 0 }}
+                      tooltip={startPointGPS ? "GPS Locked" : "Capture GPS"}
+                    />
+                  </div>
+                  {startPointGPS && (
+                    <div className="mt-1 flex align-items-center">
+                      <span 
+                        className="flex align-items-center gap-1.5 px-2.5 py-1 border-round text-10px font-bold"
+                        style={{
+                          backgroundColor: '#fef2f2',
+                          color: '#dc2626',
+                          border: '1px solid #fee2e2',
+                          fontFamily: 'monospace',
+                          borderRadius: '6px'
+                        }}
+                      >
+                        <span className="gps-pulse-dot bg-red-600" style={{ width: '6px', height: '6px' }}></span>
+                        GPS LOCK: {startPointGPS}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Date & Time of Leaving */}
+                <div className="field flex flex-column gap-1.5">
+                  <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                    <i className="pi pi-clock text-indigo-500 mr-1.5 text-xs"></i>
+                    Date & Time of Leaving
+                  </label>
+                  <Calendar 
+                    value={step1Time} 
+                    onChange={(e) => setStep1Time(e.value)} 
+                    showTime 
+                    hourFormat="12" 
+                    disabled={isDepartSigned}
+                    placeholder="Select Time" 
+                    className="p-inputtext-sm font-semibold w-full"
+                    style={{ height: '40px', borderRadius: '8px' }}
+                  />
+                </div>
+
+                {/* Milometer Reading */}
+                <div className="field flex flex-column gap-1.5">
+                  <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                    <i className="pi pi-gauge text-indigo-500 mr-1.5 text-xs"></i>
+                    Milometer Reading
+                  </label>
+                  <InputNumber 
+                    value={step1Milo} 
+                    onValueChange={(e) => setStep1Milo(e.value)} 
+                    disabled={isDepartSigned}
+                    placeholder="Enter Reading" 
+                    suffix=" km"
+                    className="p-inputtext-sm font-semibold w-full"
+                    style={{ height: '40px', borderRadius: '8px' }}
+                  />
+                </div>
+
+                {/* Reason for Travel */}
+                <div className="field flex flex-column gap-1.5">
+                  <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                    <i className="pi pi-info-circle text-indigo-500 mr-1.5 text-xs"></i>
+                    Reason for Travel
+                  </label>
+                  <InputText 
+                    value="Polling Party Transit" 
+                    readOnly 
+                    className="p-inputtext-sm font-semibold bg-slate-100/50 text-slate-500 cursor-not-allowed"
+                    style={{ height: '40px', borderRadius: '8px' }}
+                  />
+                </div>
+
+                {/* E-sign Action */}
+                <div className="mt-2 pt-2 border-top-1 border-slate-100" style={{ borderTop: '1px solid #f1f5f9' }}>
+                  {isDepartSigned ? (
+                    <div 
+                      className="flex align-items-center justify-content-center gap-1.5 bg-green-50 text-green-700 font-extrabold text-xs border-1 border-green-200 border-round-lg w-full"
+                      style={{ height: '40px' }}
+                    >
+                      <i className="pi pi-verified"></i>
+                      e-Signed Successfully
+                    </div>
+                  ) : (
+                    <Button 
+                      type="button" 
+                      label="e-Sign Departure" 
+                      icon="pi pi-key" 
+                      className="p-button-success font-bold w-full" 
+                      onClick={handleDepartSign} 
+                      style={{ height: '40px', borderRadius: '8px' }}
+                    />
+                  )}
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {/* Card 2: Booth Arrival */}
+          <div style={{ width: '380px', flexShrink: 0 }}>
+            {(() => {
+              const isUnlocked = isDepartSigned;
+              const isCompleted = isUnlocked && step2Time && step2Milo && step2Milo >= step1Milo && boothGPS;
+              const borderTopColor = !isUnlocked ? '#cbd5e1' : (isCompleted ? '#10b981' : '#6366f1');
+              const bgOpacity = !isUnlocked ? 0.6 : 1;
+              const statusLabel = !isUnlocked ? 'Locked' : (isCompleted ? 'Arrived' : 'In Progress');
+              
+              return (
+                <Card 
+                  className="glass-panel h-full" 
+                  style={{ 
+                    borderTop: `6px solid ${borderTopColor}`,
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)',
+                    opacity: bgOpacity,
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}
+                  title={
+                    <div className="flex justify-content-between align-items-center pb-2" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <span className="text-base font-bold text-slate-800 flex align-items-center">
+                        <div 
+                          className="flex align-items-center justify-content-center border-circle font-bold"
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: isCompleted ? '#ecfdf5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'),
+                            color: isCompleted ? '#10b981' : (!isUnlocked ? '#94a3b8' : '#6366f1'),
+                            border: isCompleted ? '1.5px solid #a7f3d0' : (!isUnlocked ? '1.5px solid #cbd5e1' : '1.5px solid #c7d2fe'),
+                            fontSize: '12px',
+                            marginRight: '10px'
+                          }}
+                        >
+                          <i className="pi pi-flag text-xs"></i>
+                        </div>
+                        2. Booth Arrival
+                      </span>
+                      <span 
+                        className="text-10px font-extrabold px-2.5 py-1 border-round uppercase"
+                        style={{ 
+                          backgroundColor: isCompleted ? '#d1fae5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'), 
+                          color: isCompleted ? '#059669' : (!isUnlocked ? '#64748b' : '#4f46e5')
+                        }}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
+                  }
+                >
+                  <div className="p-fluid flex flex-column gap-3 mt-1" style={{ pointerEvents: isUnlocked ? 'auto' : 'none' }}>
+                    {/* Arrival Time */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-clock text-indigo-500 mr-1.5 text-xs"></i>
+                        Arrival Time
+                      </label>
+                      <Calendar 
+                        value={step2Time} 
+                        onChange={(e) => setStep2Time(e.value)} 
+                        showTime 
+                        hourFormat="12" 
+                        placeholder="Select Time" 
+                        className="p-inputtext-sm font-semibold w-full"
+                        style={{ height: '40px', borderRadius: '8px' }}
+                      />
+                    </div>
+
+                    {/* Place Name */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-building text-indigo-500 mr-1.5 text-xs"></i>
+                        Place Name
+                      </label>
+                      <div className="flex gap-2 align-items-center">
+                        <InputText 
+                          value={placeName} 
+                          onChange={(e) => setPlaceName(e.target.value)} 
+                          placeholder="E.g. Booth 101" 
+                          className="p-inputtext-sm font-semibold flex-1"
+                          style={{ height: '40px', borderRadius: '8px' }}
+                        />
+                        <Button 
+                          type="button" 
+                          icon={isCapturingGPS2 ? "pi pi-spin pi-spinner" : (boothGPS ? "pi pi-check" : "pi pi-globe")} 
+                          className={boothGPS ? "p-button-success font-bold" : "p-button-outlined p-button-warning font-bold"} 
+                          onClick={() => captureGPS(2, setBoothGPS, 'Polling Booth', setIsCapturingGPS2)} 
+                          disabled={isCapturingGPS2}
+                          style={{ height: '40px', width: '40px', borderRadius: '8px', padding: 0 }}
+                          tooltip={boothGPS ? "GPS Locked" : "Capture GPS"}
+                        />
+                      </div>
+                      {boothGPS && (
+                        <div className="mt-1 flex align-items-center">
+                          <span 
+                            className="flex align-items-center gap-1.5 px-2.5 py-1 border-round text-10px font-bold"
+                            style={{
+                              backgroundColor: '#fef2f2',
+                              color: '#dc2626',
+                              border: '1px solid #fee2e2',
+                              fontFamily: 'monospace',
+                              borderRadius: '6px'
+                            }}
+                          >
+                            <span className="gps-pulse-dot bg-red-600" style={{ width: '6px', height: '6px' }}></span>
+                            GPS LOCK: {boothGPS}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Milometer Reading */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-gauge text-indigo-500 mr-1.5 text-xs"></i>
+                        Milometer Reading
+                      </label>
+                      <div className="flex gap-2 align-items-center">
+                        <InputNumber 
+                          value={step2Milo} 
+                          onValueChange={(e) => setStep2Milo(e.value)} 
+                          placeholder="Reading" 
+                          suffix=" km"
+                          className="p-inputtext-sm font-semibold flex-1"
+                          style={{ height: '40px', borderRadius: '8px' }}
+                        />
+                        <Button 
+                          type="button" 
+                          icon={step2Photo ? "pi pi-check-circle" : "pi pi-camera"} 
+                          className={step2Photo ? "p-button-success font-bold" : "p-button-outlined p-button-secondary font-bold"} 
+                          onClick={() => capturePhoto(setStep2Photo, 'Milometer Photo')} 
+                          style={{ height: '40px', width: '40px', borderRadius: '8px', padding: 0 }}
+                          tooltip={step2Photo ? "Photo OK" : "Capture Photo"}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Distance Covered */}
+                    <div className="field flex flex-column gap-1.5 justify-content-center">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-map text-indigo-500 mr-1.5 text-xs"></i>
+                        Distance Covered
+                      </label>
+                      <div className="flex align-items-center w-full" style={{ height: '40px' }}>
+                        {step2Milo && step1Milo && step2Milo >= step1Milo ? (
+                          <span 
+                            className="font-extrabold text-xs px-3 py-1.5 border-round-lg flex align-items-center gap-1.5 animate-fade-in w-full justify-content-center"
+                            style={{ backgroundColor: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' }}
+                          >
+                            <i className="pi pi-map text-xs"></i>
+                            {step2Milo - step1Milo} km Covered
+                          </span>
+                        ) : (
+                          <span 
+                            className="text-xs font-semibold px-3 py-1.5 border-round-lg text-slate-500 bg-slate-100 w-full text-center"
+                            style={{ border: '1px solid #cbd5e1' }}
+                          >
+                            {step2Milo && step2Milo < step1Milo ? "Error: Must exceed start value" : "Waiting for Milometer reading..."}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
+          </div>
+
+          {/* Card 3: Return Leaving */}
+          <div style={{ width: '380px', flexShrink: 0 }}>
+            {(() => {
+              const isUnlocked = isDepartSigned && step2Time && step2Milo && step2Milo >= step1Milo && boothGPS;
+              const isCompleted = isUnlocked && step3Time && step3Milo && (!step2Milo || step3Milo >= step2Milo);
+              const borderTopColor = !isUnlocked ? '#cbd5e1' : (isCompleted ? '#10b981' : '#6366f1');
+              const bgOpacity = !isUnlocked ? 0.6 : 1;
+              const statusLabel = !isUnlocked ? 'Locked' : (isCompleted ? 'Departed' : 'In Progress');
+
+              return (
+                <Card 
+                  className="glass-panel h-full" 
+                  style={{ 
+                    borderTop: `6px solid ${borderTopColor}`,
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)',
+                    opacity: bgOpacity,
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}
+                  title={
+                    <div className="flex justify-content-between align-items-center pb-2" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <span className="text-base font-bold text-slate-800 flex align-items-center">
+                        <div 
+                          className="flex align-items-center justify-content-center border-circle font-bold"
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: isCompleted ? '#ecfdf5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'),
+                            color: isCompleted ? '#10b981' : (!isUnlocked ? '#94a3b8' : '#6366f1'),
+                            border: isCompleted ? '1.5px solid #a7f3d0' : (!isUnlocked ? '1.5px solid #cbd5e1' : '1.5px solid #c7d2fe'),
+                            fontSize: '12px',
+                            marginRight: '10px'
+                          }}
+                        >
+                          <i className="pi pi-sign-out text-xs"></i>
+                        </div>
+                        3. Return Leaving
+                      </span>
+                      <span 
+                        className="text-10px font-extrabold px-2.5 py-1 border-round uppercase"
+                        style={{ 
+                          backgroundColor: isCompleted ? '#d1fae5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'), 
+                          color: isCompleted ? '#059669' : (!isUnlocked ? '#64748b' : '#4f46e5')
+                        }}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
+                  }
+                >
+                  <div className="p-fluid flex flex-column gap-3 mt-1" style={{ pointerEvents: isUnlocked ? 'auto' : 'none' }}>
+                    {/* Leaving Time */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-clock text-indigo-500 mr-1.5 text-xs"></i>
+                        Date & Time of Leaving
+                      </label>
+                      <Calendar 
+                        value={step3Time} 
+                        onChange={(e) => setStep3Time(e.value)} 
+                        showTime 
+                        hourFormat="12" 
+                        placeholder="Select Time" 
+                        className="p-inputtext-sm font-semibold w-full"
+                        style={{ height: '40px', borderRadius: '8px' }}
+                      />
+                    </div>
+
+                    {/* Milometer Reading */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-gauge text-indigo-500 mr-1.5 text-xs"></i>
+                        Milometer Reading
+                      </label>
+                      <InputNumber 
+                        value={step3Milo} 
+                        onValueChange={(e) => setStep3Milo(e.value)} 
+                        placeholder="Enter Reading" 
+                        suffix=" km"
+                        className="p-inputtext-sm font-semibold w-full"
+                        style={{ height: '40px', borderRadius: '8px' }}
+                      />
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
+          </div>
+
+          {/* Card 4: Vitran Return */}
+          <div style={{ width: '380px', flexShrink: 0 }}>
+            {(() => {
+              const isUnlocked = isDepartSigned && step2Time && step2Milo && step2Milo >= step1Milo && boothGPS && step3Time && step3Milo && (!step2Milo || step3Milo >= step2Milo);
+              const isCompleted = isUnlocked && isLogClosed;
+              const borderTopColor = !isUnlocked ? '#cbd5e1' : (isCompleted ? '#10b981' : '#6366f1');
+              const bgOpacity = !isUnlocked ? 0.6 : 1;
+              const statusLabel = !isUnlocked ? 'Locked' : (isCompleted ? 'Returned' : 'In Progress');
+
+              return (
+                <Card 
+                  className="glass-panel h-full" 
+                  style={{ 
+                    borderTop: `6px solid ${borderTopColor}`,
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)',
+                    opacity: bgOpacity,
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}
+                  title={
+                    <div className="flex justify-content-between align-items-center pb-2" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <span className="text-base font-bold text-slate-800 flex align-items-center">
+                        <div 
+                          className="flex align-items-center justify-content-center border-circle font-bold"
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: isCompleted ? '#ecfdf5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'),
+                            color: isCompleted ? '#10b981' : (!isUnlocked ? '#94a3b8' : '#6366f1'),
+                            border: isCompleted ? '1.5px solid #a7f3d0' : (!isUnlocked ? '1.5px solid #cbd5e1' : '1.5px solid #c7d2fe'),
+                            fontSize: '12px',
+                            marginRight: '10px'
+                          }}
+                        >
+                          <i className="pi pi-check-circle text-xs"></i>
+                        </div>
+                        4. Vitran Return
+                      </span>
+                      <span 
+                        className="text-10px font-extrabold px-2.5 py-1 border-round uppercase"
+                        style={{ 
+                          backgroundColor: isCompleted ? '#d1fae5' : (!isUnlocked ? '#f1f5f9' : '#e0e7ff'), 
+                          color: isCompleted ? '#059669' : (!isUnlocked ? '#64748b' : '#4f46e5')
+                        }}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
+                  }
+                >
+                  <div className="p-fluid flex flex-column gap-3 mt-1" style={{ pointerEvents: isUnlocked ? 'auto' : 'none' }}>
+                    {/* Place Name */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-home text-indigo-500 mr-1.5 text-xs"></i>
+                        Place Name
+                      </label>
+                      <div className="flex gap-2 align-items-center">
+                        <InputText 
+                          value={startPoint} 
+                          readOnly 
+                          className="p-inputtext-sm font-semibold bg-slate-100/50 text-slate-500 cursor-not-allowed flex-1"
+                          style={{ height: '40px', borderRadius: '8px' }}
+                        />
+                        <Button 
+                          type="button" 
+                          icon={isCapturingGPS4 ? "pi pi-spin pi-spinner" : (returnGPS ? "pi pi-check" : "pi pi-globe")} 
+                          className={returnGPS ? "p-button-success font-bold" : "p-button-outlined p-button-warning font-bold"} 
+                          onClick={() => captureGPS(4, setReturnGPS, 'Return Destination', setIsCapturingGPS4)} 
+                          disabled={isCapturingGPS4}
+                          style={{ height: '40px', width: '40px', borderRadius: '8px', padding: 0 }}
+                          tooltip={returnGPS ? "GPS Locked" : "Capture GPS"}
+                        />
+                      </div>
+                      {returnGPS && (
+                        <div className="mt-1 flex align-items-center">
+                          <span 
+                            className="flex align-items-center gap-1.5 px-2.5 py-1 border-round text-10px font-bold"
+                            style={{
+                              backgroundColor: '#fef2f2',
+                              color: '#dc2626',
+                              border: '1px solid #fee2e2',
+                              fontFamily: 'monospace',
+                              borderRadius: '6px'
+                            }}
+                          >
+                            <span className="gps-pulse-dot bg-red-600" style={{ width: '6px', height: '6px' }}></span>
+                            GPS LOCK: {returnGPS}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Arrival Time */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-clock text-indigo-500 mr-1.5 text-xs"></i>
+                        Arrival Time
+                      </label>
+                      <Calendar 
+                        value={step4Time} 
+                        onChange={(e) => setStep4Time(e.value)} 
+                        showTime 
+                        hourFormat="12" 
+                        placeholder="Select Time" 
+                        className="p-inputtext-sm font-semibold w-full"
+                        style={{ height: '40px', borderRadius: '8px' }}
+                      />
+                    </div>
+
+                    {/* Milometer Reading */}
+                    <div className="field flex flex-column gap-1.5">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-gauge text-indigo-500 mr-1.5 text-xs"></i>
+                        Milometer Reading
+                      </label>
+                      <InputNumber 
+                        value={step4Milo} 
+                        onValueChange={(e) => setStep4Milo(e.value)} 
+                        placeholder="Enter Reading" 
+                        suffix=" km"
+                        className="p-inputtext-sm font-semibold w-full"
+                        style={{ height: '40px', borderRadius: '8px' }}
+                      />
+                    </div>
+
+                    {/* Return Distance Covered */}
+                    <div className="field flex flex-column gap-1.5 justify-content-center">
+                      <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                        <i className="pi pi-map text-indigo-500 mr-1.5 text-xs"></i>
+                        Return Distance Covered
+                      </label>
+                      <div className="flex align-items-center w-full" style={{ height: '40px' }}>
+                        {step4Milo && step3Milo && step4Milo >= step3Milo ? (
+                          <span 
+                            className="font-extrabold text-xs px-3 py-1.5 border-round-lg flex align-items-center gap-1.5 animate-fade-in w-full justify-content-center"
+                            style={{ backgroundColor: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' }}
+                          >
+                            <i className="pi pi-map text-xs"></i>
+                            {step4Milo - step3Milo} km Covered
+                          </span>
+                        ) : (
+                          <span 
+                            className="text-xs font-semibold px-3 py-1.5 border-round-lg text-slate-500 bg-slate-100 w-full text-center"
+                            style={{ border: '1px solid #cbd5e1' }}
+                          >
+                            {step4Milo && step4Milo < step3Milo ? "Error: Must exceed return departure" : "Waiting for reading..."}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Close Log Action */}
+                    <div className="mt-2 pt-2 border-top-1 border-slate-100" style={{ borderTop: '1px solid #f1f5f9' }}>
+                      {isLogClosed ? (
+                        <div 
+                          className="flex align-items-center justify-content-center gap-1.5 bg-green-50 text-green-700 font-extrabold text-xs border-1 border-green-200 border-round-lg w-full"
+                          style={{ height: '40px' }}
+                        >
+                          <i className="pi pi-check-circle"></i>
+                          Transit Log Closed
+                        </div>
+                      ) : (
+                        <Button 
+                          type="button" 
+                          label="Final e-Sign & Close Log" 
+                          icon="pi pi-check-circle" 
+                          className="p-button-success font-bold w-full animate-pulse" 
+                          onClick={handleFinalSign} 
+                          disabled={!step4Time || !step4Milo || (step4Milo && step4Milo < step3Milo) || !returnGPS}
+                          style={{ height: '40px', borderRadius: '8px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', border: 'none' }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Official Report Card Dialog Modal Preview */}
+      <Dialog 
+        header="रिपोर्ट पूर्वावलोकन (Report Preview)" 
+        visible={showReportDialog} 
+        style={{ width: '85vw', maxWidth: '900px' }} 
+        modal 
+        onHide={() => setShowReportDialog(false)}
+        footer={
+          <div className="flex justify-content-end gap-2">
+            <Button label="बंद करें" icon="pi pi-times" className="p-button-text p-button-secondary" onClick={() => setShowReportDialog(false)} />
+            <Button label="प्रिंट करें (Print)" icon="pi pi-print" className="p-button-indigo font-bold" onClick={handlePrintReport} />
+          </div>
+        }
+      >
+        <div 
+          id="transit-report-card-preview"
+          style={{
+            backgroundColor: '#ffffff',
+            color: '#000000',
+            fontFamily: "'Noto Sans Devanagari', 'Outfit', sans-serif",
+            padding: '24px',
+            border: '2px solid #000000',
+            borderRadius: '0px',
+            margin: '10px 0',
+            fontSize: '11px',
+            lineHeight: '1.6'
+          }}
+        >
+          {/* Header Title */}
+          <div 
+            style={{ 
+              textAlign: 'center', 
+              fontSize: '18px', 
+              fontWeight: 'bold', 
+              marginBottom: '20px', 
+              borderBottom: '2px double #000000', 
+              paddingBottom: '8px' 
+            }}
+          >
+            वाहन के आवागमन का हिसाब पत्रक (लॉग कार्ड)
+          </div>
+
+          {/* Profile fields layout in two columns */}
+          <div className="grid m-0 p-0 mb-4" style={{ rowGap: '8px' }}>
+            {/* Left column */}
+            <div className="col-12 md:col-6 p-0 pr-2">
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>ड्राइवर का नाम:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {driverName || 'Kamlesh Solanki'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>वाहन नंबर:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {vehicleNo || 'MP04-CE-1025'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>ड्यूटी पर रिपोर्ट करने का समय व तारीख:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {reportingTime ? new Date(reportingTime).toLocaleDateString('en-GB') + ' ' + new Date(reportingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '........................'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>ड्यूटी से छूटने का समय व तारीख:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {step4Time ? new Date(step4Time).toLocaleDateString('en-GB') + ' ' + new Date(step4Time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '........................'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>उपयोगकर्ता अधिकारी का नाम:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  Shri S. K. Dwivedi
+                </span>
+              </div>
+            </div>
+
+            {/* Right column */}
+            <div className="col-12 md:col-6 p-0 pl-2">
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>वाहन मालिक/विभाग का नाम:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {ownerName || 'PWD (Public Works Dept)'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>वाहन की किस्म:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {vehicleType || 'Loading van'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>डीजल/पेट्रोल की मात्रा:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {fuelAmount ? `${fuelAmount} L` : '........................'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>माईलोमीटर रीडिंग (On Reporting):</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {step1Milo ? `${step1Milo} km` : '........................'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>माईलोमीटर रीडिंग (On Releasing):</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  {step4Milo ? `${step4Milo} km` : '........................'}
+                </span>
+              </div>
+              <div className="flex align-items-end mb-2">
+                <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap', marginRight: '6px' }}>पदनाम:</span>
+                <span style={{ borderBottom: '1px dashed #000000', flexGrow: 1, paddingLeft: '5px', fontWeight: 'normal', minHeight: '18px' }}>
+                  Presiding Officer (PO-1)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div style={{ overflowX: 'auto', marginBottom: '25px' }}>
+            <table 
+              style={{ 
+                width: '100%', 
+                borderCollapse: 'collapse', 
+                textAlign: 'center',
+                fontSize: '9px'
+              }}
+            >
+              <thead>
+                <tr style={{ backgroundColor: '#f2f2f2' }}>
+                  <th rowspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>तारीख</th>
+                  <th colspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>समय</th>
+                  <th colspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>माईलोमीटर रीडिंग</th>
+                  <th rowspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>कितने किलोमीटर यात्रा की</th>
+                  <th colspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>वे स्थान जहाँ गए</th>
+                  <th rowspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>यात्रा का प्रयोजन</th>
+                  <th rowspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>पेट्रोल / डीजल, या मोबिल ऑयल जो लिया</th>
+                  <th rowspan="2" style={{ border: '1px solid #000000', padding: '6px 4px' }}>उपयोगकर्ता अधिकारी के हस्ताक्षर</th>
+                </tr>
+                <tr style={{ backgroundColor: '#f2f2f2' }}>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>बजे से</th>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>बजे तक</th>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>प्रस्थान के समय</th>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>वापसी के समय</th>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>कहाँ से</th>
+                  <th style={{ border: '1px solid #000000', padding: '6px 4px' }}>कहाँ तक</th>
+                </tr>
+                <tr style={{ backgroundColor: '#eaeaea', fontWeight: 'bold' }}>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>1</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>2</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>3</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>4</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>5</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>6</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>7</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>8</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>9</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>10</td>
+                  <td style={{ border: '1px solid #000000', padding: '3px' }}>11</td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step1Time ? new Date(step1Time).toLocaleDateString('en-GB') : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step1Time ? new Date(step1Time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step2Time ? new Date(step2Time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step1Milo ? step1Milo : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step2Milo ? step2Milo : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step2Milo && step1Milo && step2Milo >= step1Milo ? (step2Milo - step1Milo) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {startPoint ? startPoint.split(' - ')[0] : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {placeName ? placeName.split(' - ')[0] : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    Polling Party
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {fuelAmount ? `${fuelAmount} L` : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {isDepartSigned ? 'e-Signed' : '................'}
+                  </td>
+                </tr>
+
+                <tr>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step3Time ? new Date(step3Time).toLocaleDateString('en-GB') : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step3Time ? new Date(step3Time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step4Time ? new Date(step4Time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step3Milo ? step3Milo : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step4Milo ? step4Milo : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step4Milo && step3Milo && step4Milo >= step3Milo ? (step4Milo - step3Milo) : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {placeName ? placeName.split(' - ')[0] : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {startPoint ? startPoint.split(' - ')[0] : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {step3Time ? 'Poll Party Return' : '................'}
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    ................
+                  </td>
+                  <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>
+                    {isReturnSigned ? 'e-Signed' : '................'}
+                  </td>
+                </tr>
+
+                {[...Array(8)].map((_, idx) => (
+                  <tr key={idx}>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                    <td style={{ border: '1px solid #000000', padding: '5px 3px' }}>................</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Signature Blocks */}
+          <div className="flex justify-content-between align-items-center mt-5" style={{ padding: '0 15px' }}>
+            <div style={{ textAlign: 'center', width: '180px' }}>
+              <div style={{ borderTop: '1px solid #000000', marginBottom: '4px' }}></div>
+              <span style={{ fontWeight: 'bold' }}>वाहन चालक के हस्ताक्षर</span>
+            </div>
+            <div style={{ textAlign: 'center', width: '180px' }}>
+              <div style={{ borderTop: '1px solid #000000', marginBottom: '4px' }}></div>
+              <span style={{ fontWeight: 'bold' }}>उपयोगकर्ता के हस्ताक्षर</span>
+            </div>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }
@@ -1777,72 +3536,957 @@ export function TransitLog({ onNext }) {
 ---------------------------------------------------- */
 export function VehicleRelease() {
   const toast = useRef(null);
-  const [endMilometer, setEndMilometer] = useState('12510');
-  const [fuelLevel, setFuelLevel] = useState('Quarter Tank');
+
+  const getReleaseVehicleIcon = (type) => {
+    const t = type ? type.toLowerCase() : '';
+    if (t.includes('bus')) return 'pi-truck';
+    if (t.includes('car')) return 'pi-car';
+    if (t.includes('loading')) return 'pi-shopping-bag';
+    return 'pi-car';
+  };
+  const [vehicleNo, setVehicleNo] = useState('MP04-CE-1025');
+  const [owner, setOwner] = useState('PWD (Public Works Dept)');
+  const [vType, setVType] = useState('Loading van');
+  const [routeInfo, setRouteInfo] = useState('Route 1 (Vitran Kendra to Phanda)');
+  const [sectorInfo, setSectorInfo] = useState('Sector-01 (Sarangpur)');
+  const [blockInfo, setBlockInfo] = useState('Sarangpur');
+  const [distance, setDistance] = useState(145);
+  const [days, setDays] = useState(3);
+  const [fuelFilled, setFuelFilled] = useState(45);
+
+  const [reportDate, setReportDate] = useState(new Date('2026-05-27T08:30:00'));
+  const [reportMilo, setReportMilo] = useState(12450);
+  const [releaseDate, setReleaseDate] = useState(new Date('2026-05-30T13:30:00'));
+  const [releaseMilo, setReleaseMilo] = useState(12595);
+  const [releaseFuel, setReleaseFuel] = useState(45);
+  const [isReleased, setIsReleased] = useState(false);
+  const [showReleaseReport, setShowReleaseReport] = useState(false);
+
+  // Returning Officer block-level state and data
+  const [selectedRoBlock, setSelectedRoBlock] = useState('Sarangpur');
+
+  const roBlockData = {
+    'Sarangpur': [
+      { sector: 'Sector-01', total: 15, returned: 12, released: 8 },
+      { sector: 'Sector-02', total: 12, returned: 10, released: 6 },
+      { sector: 'Sector-03', total: 10, returned: 8, released: 5 },
+      { sector: 'Sector-04', total: 14, returned: 13, released: 9 }
+    ],
+    'Pachore': [
+      { sector: 'Sector-01', total: 13, returned: 11, released: 7 },
+      { sector: 'Sector-02', total: 11, returned: 9, released: 5 },
+      { sector: 'Sector-03', total: 9, returned: 7, released: 4 },
+      { sector: 'Sector-04', total: 12, returned: 10, released: 8 }
+    ],
+    'Shujalpur': [
+      { sector: 'Sector-01', total: 16, returned: 14, released: 10 },
+      { sector: 'Sector-02', total: 11, returned: 9, released: 6 },
+      { sector: 'Sector-03', total: 13, returned: 11, released: 7 },
+      { sector: 'Sector-04', total: 10, returned: 8, released: 5 }
+    ],
+    'Biaora': [
+      { sector: 'Sector-01', total: 14, returned: 12, released: 9 },
+      { sector: 'Sector-02', total: 10, returned: 8, released: 6 },
+      { sector: 'Sector-03', total: 12, returned: 10, released: 7 },
+      { sector: 'Sector-04', total: 11, returned: 9, released: 5 }
+    ],
+    'Narsinghgarh': [
+      { sector: 'Sector-01', total: 18, returned: 15, released: 11 },
+      { sector: 'Sector-02', total: 13, returned: 10, released: 7 },
+      { sector: 'Sector-03', total: 11, returned: 9, released: 6 },
+      { sector: 'Sector-04', total: 15, returned: 13, released: 9 }
+    ],
+    'Rajgarh': [
+      { sector: 'Sector-01', total: 12, returned: 10, released: 7 },
+      { sector: 'Sector-02', total: 14, returned: 12, released: 8 },
+      { sector: 'Sector-03', total: 10, returned: 8, released: 4 },
+      { sector: 'Sector-04', total: 13, returned: 11, released: 8 }
+    ],
+    'Khujner': [
+      { sector: 'Sector-01', total: 9, returned: 7, released: 5 },
+      { sector: 'Sector-02', total: 11, returned: 9, released: 6 },
+      { sector: 'Sector-03', total: 10, returned: 8, released: 5 },
+      { sector: 'Sector-04', total: 8, returned: 6, released: 4 }
+    ],
+    'Jhiranya': [
+      { sector: 'Sector-01', total: 10, returned: 8, released: 6 },
+      { sector: 'Sector-02', total: 12, returned: 10, released: 7 },
+      { sector: 'Sector-03', total: 11, returned: 9, released: 5 },
+      { sector: 'Sector-04', total: 9, returned: 7, released: 4 }
+    ]
+  };
+
+  // Options for block dropdown
+  const blocks = Object.keys(roBlockData).map(b => ({ label: b, value: b }));
+
+  // Compute aggregated metrics for the selected block
+  const allSectors = roBlockData[selectedRoBlock] || [];
+  const [selectedSector, setSelectedSector] = useState(null); // null = show all
+
+  const activeSectors = selectedSector
+    ? allSectors.filter(s => s.sector === selectedSector)
+    : allSectors;
+  const roTotalFleet = activeSectors.reduce((sum, s) => sum + s.total, 0);
+  const roTotalReturned = activeSectors.reduce((sum, s) => sum + s.returned, 0);
+  const roTotalReleased = activeSectors.reduce((sum, s) => sum + s.released, 0);
+  const roPendingRelease = roTotalReturned - roTotalReleased;
+
+
+
+  const releaseVehicleLookup = {
+    'MP04-CE-1025': {
+      owner: 'PWD (Public Works Dept)',
+      type: 'Loading van',
+      route: 'Route 1 (Vitran Kendra to Phanda)',
+      sector: 'Sector-01 (Sarangpur)',
+      block: 'Sarangpur',
+      distance: 145,
+      days: 3,
+      fuelFilled: 45,
+      reportDate: new Date('2026-05-27T08:30:00'),
+      reportMilo: 12450,
+      releaseDate: new Date('2026-05-30T13:30:00'),
+      releaseMilo: 12595
+    },
+    'MP04-AA-1111': {
+      owner: 'Ramesh Chandra (Private)',
+      type: 'Car',
+      route: 'Route 2 (Vitran Kendra to Phanda Crossing)',
+      sector: 'Sector-01 (Sarangpur)',
+      block: 'Sarangpur',
+      distance: 98,
+      days: 2,
+      fuelFilled: 30,
+      reportDate: new Date('2026-05-28T09:00:00'),
+      reportMilo: 34120,
+      releaseDate: new Date('2026-05-30T11:00:00'),
+      releaseMilo: 34218
+    },
+    'MP04-BB-2222': {
+      owner: 'Verma Travels Agency',
+      type: 'Bus',
+      route: 'Route 3 (Vitran Kendra to Barkhera)',
+      sector: 'Sector-02 (Pachore)',
+      block: 'Pachore',
+      distance: 220,
+      days: 4,
+      fuelFilled: 90,
+      reportDate: new Date('2026-05-26T07:00:00'),
+      reportMilo: 89450,
+      releaseDate: new Date('2026-05-30T12:00:00'),
+      releaseMilo: 89670
+    },
+    'MP04-CC-3333': {
+      owner: 'Sita Ram Logistics',
+      type: 'Loading van',
+      route: 'Route 1 (Vitran Kendra to Barkhera)',
+      sector: 'Sector-01 (Sarangpur)',
+      block: 'Sarangpur',
+      distance: 120,
+      days: 3,
+      fuelFilled: 45,
+      reportDate: new Date('2026-05-27T08:00:00'),
+      reportMilo: 54100,
+      releaseDate: new Date('2026-05-30T10:00:00'),
+      releaseMilo: 54220
+    },
+    'MP09-XY-9999': {
+      owner: 'Anil Kumar Jain',
+      type: 'Car',
+      route: 'Route 4 (Vitran Kendra to Kolar)',
+      sector: 'Sector-03 (Narsinghgarh)',
+      block: 'Narsinghgarh',
+      distance: 160,
+      days: 3,
+      fuelFilled: 35,
+      reportDate: new Date('2026-05-27T08:30:00'),
+      reportMilo: 21350,
+      releaseDate: new Date('2026-05-30T13:00:00'),
+      releaseMilo: 21510
+    },
+    'MP09-ZZ-8888': {
+      owner: 'Dhar Transport Services',
+      type: 'Bus',
+      route: 'Route 2 (Vitran Kendra to Talab Chowk)',
+      sector: 'Sector-02 (Pachore)',
+      block: 'Pachore',
+      distance: 280,
+      days: 4,
+      fuelFilled: 110,
+      reportDate: new Date('2026-05-26T07:30:00'),
+      reportMilo: 67120,
+      releaseDate: new Date('2026-05-30T12:30:00'),
+      releaseMilo: 67400
+    },
+    'MP09-AB-1234': {
+      owner: 'Panchayat Supply Corp',
+      type: 'Loading van',
+      route: 'Route 3 (Vitran Kendra to Phanda)',
+      sector: 'Sector-01 (Sarangpur)',
+      block: 'Sarangpur',
+      distance: 115,
+      days: 3,
+      fuelFilled: 40,
+      reportDate: new Date('2026-05-27T08:30:00'),
+      reportMilo: 14500,
+      releaseDate: new Date('2026-05-30T13:30:00'),
+      releaseMilo: 14615
+    }
+  };
+
+  const handleVehicleNoChange = (val) => {
+    setVehicleNo(val);
+    const normalizedInput = val.replace(/[\s-]/g, '').toUpperCase();
+    const lookupKey = Object.keys(releaseVehicleLookup).find(key => {
+      return key.replace(/[\s-]/g, '').toUpperCase() === normalizedInput;
+    });
+
+    if (lookupKey) {
+      const match = releaseVehicleLookup[lookupKey];
+      setOwner(match.owner);
+      setVType(match.type);
+      setRouteInfo(match.route);
+      setSectorInfo(match.sector);
+      setBlockInfo(match.block);
+      setDistance(match.distance);
+      setDays(match.days);
+      setFuelFilled(match.fuelFilled);
+      setReportDate(match.reportDate);
+      setReportMilo(match.reportMilo);
+      setReleaseDate(match.releaseDate);
+      setReleaseMilo(match.releaseMilo);
+      setReleaseFuel(match.fuelFilled);
+      toast.current.show({
+        severity: 'info',
+        summary: 'Vehicle Release Details Loaded',
+        detail: `Plate resolved: ${lookupKey}. Owner: ${match.owner}, Type: ${match.type}`,
+        life: 2500
+      });
+    } else {
+      setOwner('Simulated Owner Name');
+      setVType('Car');
+      setRouteInfo('Route 5 (Simulated)');
+      setSectorInfo('Sector-01');
+      setBlockInfo('Sarangpur');
+      setDistance(120);
+      setDays(3);
+      setFuelFilled(40);
+      setReportDate(new Date('2026-05-27T08:00:00'));
+      setReportMilo(10000);
+      setReleaseDate(new Date());
+      setReleaseMilo(10120);
+      setReleaseFuel(35);
+    }
+  };
 
   const handleDscRelease = () => {
+    if (!releaseDate) {
+      toast.current.show({ severity: 'error', summary: 'Validation Failed', detail: 'Please select Date & Time of Release.', life: 3000 });
+      return;
+    }
+    if (!releaseMilo || releaseMilo < reportMilo) {
+      toast.current.show({ severity: 'error', summary: 'Validation Failed', detail: `Releasing Milometer must be at least ${reportMilo} km (Reporting value).`, life: 3000 });
+      return;
+    }
+    if (releaseFuel === null || releaseFuel === undefined) {
+      toast.current.show({ severity: 'error', summary: 'Validation Failed', detail: 'Please enter Fuel level at Release.', life: 3000 });
+      return;
+    }
+
+    setIsReleased(true);
     toast.current.show({
       severity: 'success',
       summary: 'Vehicle Release Signed',
-      detail: 'Final release certificate cryptographically sealed by RO (DSC). Vehicle dispatched back to pool.',
+      detail: `Release order finalized under DSC verification for vehicle ${vehicleNo}.`,
       life: 5000
     });
   };
 
+  const logCurrentTime = (setter) => {
+    setter(new Date());
+    toast.current.show({
+      severity: 'info',
+      summary: 'Timestamp Logged',
+      detail: `Recorded Release Time: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      life: 2000
+    });
+  };
+
+  const handlePrintReleaseReport = () => {
+    const printWindow = window.open('', '_blank', 'width=900,height=1100');
+    if (!printWindow) {
+      toast.current.show({
+        severity: 'error',
+        summary: 'Popup Blocked',
+        detail: 'Please allow popups to print the release form.',
+        life: 3000
+      });
+      return;
+    }
+
+    const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-GB') : '................';
+    const formatTime = (date) => date ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '................';
+
+    const documentContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>वाहन मुक्ति आदेश</title>
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&family=Outfit:wght@400;700&display=swap');
+          
+          @page {
+            size: A4 portrait;
+            margin: 0.5in;
+          }
+          
+          body {
+            font-family: 'Noto Sans Devanagari', 'Outfit', sans-serif;
+            color: #000;
+            background-color: #fff;
+            margin: 0;
+            padding: 0;
+            font-size: 13px;
+            line-height: 2.2;
+          }
+          
+          .print-card-wrapper {
+            border: 2px solid #000;
+            padding: 40px 30px;
+            background: #fff;
+            position: relative;
+            box-sizing: border-box;
+            min-height: 95%;
+          }
+          
+          .card-header-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 8px;
+          }
+
+          .card-subheader-title {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 25px;
+          }
+
+          .detail-row {
+            margin-bottom: 15px;
+            font-size: 13px;
+          }
+
+          .line-separator {
+            text-align: center;
+            font-weight: 700;
+            margin: 30px 0;
+            font-size: 14px;
+          }
+
+          .indent-paragraph {
+            text-indent: 40px;
+            text-align: justify;
+            margin-bottom: 20px;
+          }
+
+          .underline-val {
+            text-decoration: underline;
+            font-weight: 700;
+            padding: 0 4px;
+          }
+          
+          .footer-signature-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 80px;
+            padding: 0 10px;
+          }
+          
+          .signature-box {
+            text-align: center;
+            width: 200px;
+          }
+          
+          .signature-line {
+            border-top: 1px solid #000;
+            margin-bottom: 5px;
+            width: 100%;
+          }
+          
+          .signature-label {
+            font-weight: 700;
+            font-size: 12px;
+          }
+          
+          @media print {
+            body {
+              background-color: #fff;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="print-card-wrapper">
+          <div class="card-header-title">कार्यालय जिला निर्वाचन अधिकारी (स्थानीय निर्वाचन) जिला बैतूल.</div>
+          <div class="card-subheader-title">::वाहन मुक्ति आदेश::</div>
+          
+          <div class="detail-row">
+            <span style="font-weight: bold;">1- वाहन का नंबर तथा प्रकार :</span>
+            <span class="underline-val">&nbsp;&nbsp;${vehicleNo} / ${vType}&nbsp;&nbsp;</span>
+          </div>
+
+          <div class="detail-row" style="margin-bottom: 30px;">
+            <span style="font-weight: bold;">2- वाहन स्वामी/विभाग का नाम :</span>
+            <span class="underline-val">&nbsp;&nbsp;${owner}&nbsp;&nbsp;</span>
+          </div>
+
+          <div class="line-separator">—:00:—</div>
+
+          <p class="indent-paragraph">
+            पंचायत निर्वाचन 2022 हेतु उपर दर्शाया गया वाहन जिला निर्वाचन अधिकारी बैतूल के आदेशानुसार अधिग्रहित किया गया था। 
+            उक्त वाहन दिनांक <span class="underline-val">${formatDate(reportMilo ? reportDate : null)}</span> को 
+            समय <span class="underline-val">${reportMilo ? formatTime(reportDate) : '................'}</span> बजे 
+            माईलोमीटर रीडिंग <span class="underline-val">${reportMilo ? `${reportMilo} km` : '................'}</span> पर कार्यालय में प्राप्त हुआ।
+          </p>
+
+          <p class="indent-paragraph" style="margin-bottom: 60px;">
+            उक्त वाहन दिनांक <span class="underline-val">${formatDate(releaseMilo ? releaseDate : null)}</span> को 
+            समय <span class="underline-val">${releaseMilo ? formatTime(releaseDate) : '................'}</span> बजे 
+            निर्वाचन कार्य से मुक्त किया गया। वाहन मुक्त करते समय वाहन की माईलोमीटर रीडिंग 
+            <span class="underline-val">${releaseMilo ? `${releaseMilo} km` : '................'}</span> तथा 
+            डीजल/पेट्रोल की मात्रा <span class="underline-val">${releaseFuel ? `${releaseFuel} L` : '................'}</span> थी।
+          </p>
+          
+          <div class="footer-signature-container">
+            <div class="signature-box">
+              <div class="signature-line"></div>
+              <div class="signature-label">(वाहन चालक के हस्ताक्षर)</div>
+            </div>
+            <div class="signature-box">
+              <div class="signature-line"></div>
+              <div class="signature-label">प्रभारी अधिकारी (यातायात)</div>
+              <div class="signature-label" style="font-weight: normal; margin-top: 2px;">बैतूल</div>
+            </div>
+          </div>
+        </div>
+        
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+              window.close();
+            }, 500);
+          }
+        </script>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(documentContent);
+    printWindow.document.close();
+  };
+
+  const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-GB') : '................';
+  const formatTime = (date) => date ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '................';
+
   return (
     <div className="grid animate-fade-in">
       <Toast ref={toast} />
-      <div className="col-12 flex align-items-center justify-content-between mb-2">
+      
+      {/* Top Header Panel */}
+      <div className="col-12 flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Release Summary</h2>
-          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Verify final milometer mileage, validate remaining diesel levels, and issue the DSC release voucher.</p>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Release Clearance</h2>
+          <p className="text-slate-500 m-0 mt-1 text-sm font-medium">Search for active transit vehicles to perform official releasing clearance and output release forms.</p>
         </div>
       </div>
 
-      <div className="col-12 md:col-6">
-        <Card className="glass-panel h-full" title={<span className="text-base font-bold text-slate-700"><i className="pi pi-calculator mr-2 text-primary"></i>Final Return Log Measurements</span>}>
-          <div className="p-fluid grid">
-            <div className="field col-12">
-              <label className="font-semibold text-sm text-slate-600 block mb-2">Final Milometer Reading (km)</label>
-              <InputText value={endMilometer} onChange={(e) => setEndMilometer(e.target.value)} placeholder="Enter reading on vehicle key return" />
+      {/* Returning Officer Progress Console */}
+      <div className="col-12 mb-3 animate-fade-in">
+        <Card 
+          className="glass-panel" 
+          title={
+            <div className="flex align-items-center justify-content-between flex-wrap gap-3 w-full">
+              <div className="flex align-items-center gap-2">
+                <i className="pi pi-chart-bar text-indigo-500 text-xl"></i>
+                <span className="text-lg font-extrabold text-slate-700">Returning Officer Progress Console</span>
+              </div>
+              <div className="flex align-items-center gap-3">
+                {/* Sector label + circular number buttons */}
+                <span className="text-xs font-extrabold text-slate-400 uppercase tracking-widest">Sector</span>
+                <div 
+                  style={{ 
+                    display: 'flex', 
+                    gap: '8px', 
+                    overflowX: 'auto', 
+                    paddingBottom: '2px',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    maxWidth: '480px'
+                  }}
+                >
+                  {/* "All" button */}
+                  <button
+                    onClick={() => setSelectedSector(null)}
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '50%',
+                      border: selectedSector === null ? '2px solid #6366f1' : '1.5px solid #cbd5e1',
+                      background: selectedSector === null ? '#6366f1' : '#f8fafc',
+                      color: selectedSector === null ? '#fff' : '#64748b',
+                      fontWeight: 800,
+                      fontSize: '10px',
+                      cursor: 'pointer',
+                      transition: 'all 0.18s',
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                    title="All Sectors"
+                  >
+                    All
+                  </button>
+                  {allSectors.map((s, idx) => {
+                    const sNum = idx + 1;
+                    const isActive = selectedSector === s.sector;
+                    return (
+                      <button
+                        key={s.sector}
+                        onClick={() => setSelectedSector(isActive ? null : s.sector)}
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '50%',
+                          border: isActive ? '2px solid #6366f1' : '1.5px solid #cbd5e1',
+                          background: isActive ? '#6366f1' : '#f8fafc',
+                          color: isActive ? '#fff' : '#64748b',
+                          fontWeight: 800,
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          transition: 'all 0.18s',
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                        title={s.sector}
+                      >
+                        {sNum}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-            <div className="field col-12">
-              <label className="font-semibold text-sm text-slate-600 block mb-2">Remaining Fuel Level Status</label>
-              <Dropdown
-                value={fuelLevel}
-                options={[
-                  { label: 'Full Tank', value: 'Full Tank' },
-                  { label: 'Half Tank', value: 'Half Tank' },
-                  { label: 'Quarter Tank', value: 'Quarter Tank' },
-                  { label: 'Reserve / Empty', value: 'Reserve' }
-                ]}
-                onChange={(e) => setFuelLevel(e.value)}
+          }
+        >
+          <div className="flex flex-column gap-4">
+            
+            {/* Sector Cards Grid */}
+            <div className="grid">
+
+              {/* Card 1: Total Fleet */}
+              <div className="col-12 sm:col-6 lg:col-3">
+                <div 
+                  className="p-3 border-round-xl border-1 flex align-items-center justify-content-between animate-fade-in"
+                  style={{ backgroundColor: '#eef2ff', borderColor: '#c7d2fe', borderLeft: '4px solid #6366f1' }}
+                >
+                  <div>
+                    <span className="text-10px font-extrabold text-indigo-600 uppercase tracking-widest block">Total Vehicles</span>
+                    <span className="text-2xl font-black text-slate-800 block mt-1">{roTotalFleet} Vehicles</span>
+                  </div>
+                  <i className="pi pi-car text-indigo-400 text-3xl opacity-70"></i>
+                </div>
+              </div>
+
+              {/* Card 2: Returned to Vitran Kendra */}
+              <div className="col-12 sm:col-6 lg:col-3">
+                <div 
+                  className="p-3 border-round-xl border-1 flex align-items-center justify-content-between animate-fade-in"
+                  style={{ backgroundColor: '#fffbeb', borderColor: '#fef3c7', borderLeft: '4px solid #f59e0b' }}
+                >
+                  <div>
+                    <span className="text-10px font-extrabold text-amber-600 uppercase tracking-widest block">Returned to Kendra</span>
+                    <span className="text-2xl font-black text-slate-800 block mt-1">{roTotalReturned} Vehicles</span>
+                  </div>
+                  <i className="pi pi-home text-amber-400 text-3xl opacity-70"></i>
+                </div>
+              </div>
+
+              {/* Card 3: Cleared & Released */}
+              <div className="col-12 sm:col-6 lg:col-3">
+                <div 
+                  className="p-3 border-round-xl border-1 flex align-items-center justify-content-between animate-fade-in"
+                  style={{ backgroundColor: '#f0fdf4', borderColor: '#dcfce7', borderLeft: '4px solid #10b981' }}
+                >
+                  <div>
+                    <span className="text-10px font-extrabold text-green-600 uppercase tracking-widest block">Released & Cleared</span>
+                    <span className="text-2xl font-black text-slate-800 block mt-1">{roTotalReleased} Vehicles</span>
+                  </div>
+                  <i className="pi pi-check-circle text-green-400 text-3xl opacity-70"></i>
+                </div>
+              </div>
+
+              {/* Card 4: Pending Release */}
+              <div className="col-12 sm:col-6 lg:col-3">
+                <div 
+                  className="p-3 border-round-xl border-1 flex align-items-center justify-content-between animate-fade-in"
+                  style={{ backgroundColor: '#fff5f5', borderColor: '#fed7d7', borderLeft: '4px solid #ef4444' }}
+                >
+                  <div>
+                    <span className="text-10px font-extrabold text-red-500 uppercase tracking-widest block">Pending Clearance</span>
+                    <span className="text-2xl font-black text-slate-800 block mt-1">{roPendingRelease} Vehicles</span>
+                  </div>
+                  <i className="pi pi-clock text-red-400 text-3xl opacity-70"></i>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </Card>
+      </div>
+
+      {/* Main Grid content */}
+      <div className="col-12 md:col-7">
+        <Card 
+          className="glass-panel h-full" 
+          title={
+            <div className="flex align-items-center gap-2">
+              <i className="pi pi-id-card text-indigo-500 text-lg"></i>
+              <span className="text-base font-bold text-slate-700">Vehicle Operational Details</span>
+            </div>
+          }
+        >
+          <div className="p-fluid flex flex-column gap-4">
+            
+            {/* Search Input Box */}
+            <div className="field flex flex-column gap-1.5">
+              <label className="text-xs font-bold text-slate-600">Enter Vehicle Plate Number</label>
+              <div className="p-input-icon-left w-full">
+                <i className="pi pi-search text-slate-400" style={{ left: '12px' }} />
+                <InputText 
+                  value={vehicleNo} 
+                  onChange={(e) => handleVehicleNoChange(e.target.value)} 
+                  placeholder="E.g. MP04-CE-1025" 
+                  className="p-inputtext font-bold" 
+                  style={{ paddingLeft: '2.5rem', height: '42px', borderRadius: '8px' }}
+                />
+              </div>
+
+              {/* Demo Quick Chips */}
+              <div className="flex flex-wrap align-items-center gap-1.5 mt-2">
+                <span className="text-10px font-extrabold text-slate-400 uppercase tracking-wider mr-1">Quick Plates:</span>
+                {Object.keys(releaseVehicleLookup).map(plate => (
+                  <span 
+                    key={plate} 
+                    onClick={() => handleVehicleNoChange(plate)}
+                    className="text-10px font-bold px-2.5 py-1 border-round cursor-pointer hover:bg-indigo-100 transition-colors"
+                    style={{ 
+                      backgroundColor: vehicleNo.toUpperCase() === plate.toUpperCase() ? '#e0e7ff' : '#f1f5f9',
+                      color: vehicleNo.toUpperCase() === plate.toUpperCase() ? '#4f46e5' : '#475569',
+                      border: vehicleNo.toUpperCase() === plate.toUpperCase() ? '1px solid #c7d2fe' : '1px solid #e2e8f0'
+                    }}
+                  >
+                    {plate}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-top-1 border-slate-100 my-1" style={{ borderTop: '1px solid #f1f5f9' }}></div>
+
+
+            {/* Premium Informational Cards (No white-box inputs) */}
+            <div className="flex flex-column gap-3 mt-1">
+              
+              {/* 1. Header Information Block */}
+              <div 
+                className="p-3 border-round-xl border-1 flex flex-column gap-2"
+                style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', borderLeft: '4px solid #6366f1' }}
+              >
+                <div className="flex align-items-center justify-content-between">
+                  <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex align-items-center gap-2">
+                    <i className="pi pi-user text-indigo-500"></i>
+                    Vehicle Assignment
+                  </span>
+                  <div className="flex flex-column align-items-center gap-1">
+                    <div 
+                      className="border-circle flex align-items-center justify-content-center bg-indigo-50 text-indigo-600 font-bold border-1" 
+                      style={{ width: '36px', height: '36px', borderColor: '#c7d2fe' }}
+                    >
+                      <i className={`pi ${getReleaseVehicleIcon(vType)} text-sm`}></i>
+                    </div>
+                    <span className="text-9px font-extrabold text-indigo-600 uppercase tracking-wider text-center" style={{ maxWidth: '70px', lineHeight: '1.3' }}>{vType}</span>
+                  </div>
+                </div>
+                <div className="text-sm font-bold text-slate-800 mt-1">
+                  Owner: <span className="text-slate-900 font-extrabold">{owner}</span>
+                </div>
+              </div>
+
+              {/* 2. Route & Location Details */}
+              <div 
+                className="p-3 border-round-xl border-1 flex flex-column gap-2"
+                style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', borderLeft: '4px solid #8b5cf6' }}
+              >
+                <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex align-items-center gap-2">
+                  <i className="pi pi-map-marker text-purple-500"></i>
+                  Route & Territory
+                </span>
+                <div className="text-xs font-bold text-slate-700 leading-relaxed mt-1">
+                  <div className="text-slate-800 font-bold mb-1 flex align-items-center gap-2">
+                    <i className="pi pi-compass text-slate-500 text-xs"></i>
+                    {routeInfo}
+                  </div>
+                  <div className="flex gap-4 text-10px text-slate-500 mt-1.5">
+                    <span>SECTOR: <strong className="text-slate-700">{sectorInfo}</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Three-column premium statistics grid */}
+              <div className="grid col-12 p-0 m-0 gap-3 justify-content-between mt-2 flex-wrap sm:flex-nowrap">
+                {/* Stat 1: Total Distance */}
+                <div 
+                  className="col p-3 border-round-xl border-1 text-center flex flex-column justify-content-center"
+                  style={{ backgroundColor: '#faf5ff', borderColor: '#f3e8ff', minWidth: '100px' }}
+                >
+                  <span className="text-xl font-black text-purple-600 block">{distance} km</span>
+                  <span className="text-9px font-bold text-slate-400 uppercase mt-1">Total Distance</span>
+                </div>
+
+                {/* Stat 2: Active Duty Days */}
+                <div 
+                  className="col p-3 border-round-xl border-1 text-center flex flex-column justify-content-center"
+                  style={{ backgroundColor: '#f0fdf4', borderColor: '#dcfce7', minWidth: '100px' }}
+                >
+                  <span className="text-xl font-black text-green-600 block">{days} Days</span>
+                  <span className="text-9px font-bold text-slate-400 uppercase mt-1">Active Duty</span>
+                </div>
+
+                {/* Stat 3: Fuel Filled */}
+                <div 
+                  className="col p-3 border-round-xl border-1 text-center flex flex-column justify-content-center"
+                  style={{ backgroundColor: '#fef2f2', borderColor: '#fee2e2', minWidth: '100px' }}
+                >
+                  <span className="text-xl font-black text-red-600 block">{fuelFilled} L</span>
+                  <span className="text-9px font-bold text-slate-400 uppercase mt-1">Fuel Filled</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="col-12 md:col-5">
+        <Card 
+          className="glass-panel h-full flex flex-column justify-content-between shadow-2xs" 
+          style={{ background: '#ffffff', borderTop: '6px solid #6366f1' }}
+          title={
+            <span className="text-base font-bold text-slate-700">
+              <i className="pi pi-verified mr-2 text-indigo-500"></i>
+              Release Clearance Inputs & Actions
+            </span>
+          }
+        >
+          <div className="flex flex-column gap-3 justify-content-between h-full">
+            <div className="p-fluid flex flex-column gap-3.5">
+              
+              {/* Operational inputs section */}
+              {/* 1. Date & Time of Release */}
+              <div className="field flex flex-column gap-1.5">
+                <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                  <i className="pi pi-clock text-indigo-500 mr-2 text-xs"></i>
+                  Date & Time of Release
+                </label>
+                <div className="flex gap-2">
+                  <Calendar 
+                    value={releaseDate} 
+                    onChange={(e) => setReleaseDate(e.value)} 
+                    showTime 
+                    hourFormat="12" 
+                    placeholder="Select Time" 
+                    className="p-inputtext-sm font-semibold flex-1"
+                    style={{ height: '40px', borderRadius: '8px' }}
+                  />
+                  <Button 
+                    type="button" 
+                    icon="pi pi-clock" 
+                    className="p-button-outlined p-button-indigo" 
+                    onClick={() => logCurrentTime(setReleaseDate)} 
+                    style={{ height: '40px', width: '40px', borderRadius: '8px', padding: 0 }}
+                    tooltip="Set Current Time"
+                  />
+                </div>
+              </div>
+
+              {/* 2. Releasing Milometer Reading */}
+              <div className="field flex flex-column gap-1.5">
+                <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                  <i className="pi pi-gauge text-indigo-500 mr-2 text-xs"></i>
+                  Releasing Milometer Reading
+                </label>
+                <InputNumber 
+                  value={releaseMilo} 
+                  onValueChange={(e) => setReleaseMilo(e.value)} 
+                  placeholder="Enter Final Reading" 
+                  suffix=" km"
+                  className="p-inputtext-sm font-semibold w-full"
+                  style={{ height: '40px', borderRadius: '8px' }}
+                />
+              </div>
+
+              {/* 3. Releasing Fuel Level */}
+              <div className="field flex flex-column gap-1.5">
+                <label className="text-xs font-bold text-slate-600 flex align-items-center">
+                  <i className="pi pi-filter text-indigo-500 mr-2 text-xs"></i>
+                  Fuel Level at Release (Litres)
+                </label>
+                <InputNumber 
+                  value={releaseFuel} 
+                  onValueChange={(e) => setReleaseFuel(e.value)} 
+                  placeholder="Enter Fuel Quantity" 
+                  suffix=" L"
+                  className="p-inputtext-sm font-semibold w-full"
+                  style={{ height: '40px', borderRadius: '8px' }}
+                />
+              </div>
+
+              {releaseMilo && reportMilo && releaseMilo < reportMilo && (
+                <div 
+                  className="p-2.5 border-round-lg text-center font-bold text-xs"
+                  style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fee2e2' }}
+                >
+                  <i className="pi pi-exclamation-circle mr-2 text-xs"></i>
+                  Odometer must exceed reporting value ({reportMilo} km)
+                </div>
+              )}
+
+              {isReleased && (
+                <div className="flex align-items-center justify-content-center gap-2 p-3 bg-green-50 text-green-700 font-bold text-sm border-round-lg border-1 border-green-200 animate-fade-in">
+                  <i className="pi pi-check-circle text-base"></i>
+                  Vehicle Released & Cleared Successfully
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-column gap-2 pt-3 border-top-1 border-slate-100" style={{ borderTop: '1px solid #f1f5f9' }}>
+              <Button
+                label={isReleased ? "Cleared" : "Sign with DSC & Release Vehicle"}
+                icon="pi pi-check-circle"
+                className="p-button-success w-full font-bold"
+                onClick={handleDscRelease}
+                disabled={isReleased}
+                style={{ 
+                  height: '44px', 
+                  borderRadius: '8px',
+                  background: isReleased ? '#e2e8f0' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)', 
+                  border: 'none',
+                  color: isReleased ? '#94a3b8' : '#ffffff' 
+                }}
+              />
+              <Button
+                label="Download release form"
+                icon="pi pi-print"
+                className="p-button-outlined p-button-indigo font-bold w-full py-3"
+                onClick={() => setShowReleaseReport(true)}
+                style={{ height: '44px', borderRadius: '8px' }}
               />
             </div>
           </div>
         </Card>
       </div>
 
-      <div className="col-12 md:col-6">
-        <Card className="glass-panel h-full flex flex-column justify-content-between" style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #311042 100%)', color: '#f8fafc' }} title={<span className="text-base font-bold text-slate-200"><i className="pi pi-key mr-2 text-indigo-400"></i>Digital Release Authorization</span>}>
-          <div>
-            <h4 className="text-indigo-200 font-bold text-lg m-0 mb-3"><i className="pi pi-verified mr-2"></i>RO Release Validation Certificate</h4>
-            <p className="text-xs text-indigo-300 leading-relaxed m-0 mb-4">
-              Upon submitting, the Return Officer registers that all EVM materials have been securely placed in the administrative strongroom. 
-              The system calculates a net travel range of <span className="font-bold text-white">60 km</span>. The vehicle is released from national poll duty immediately.
-            </p>
+      {/* Official Hindi Vehicle Release Form Dialog Preview */}
+      <Dialog
+        header="वाहन मुक्ति आदेश पूर्वावलोकन (Release Order Preview)"
+        visible={showReleaseReport}
+        style={{ width: '85vw', maxWidth: '800px' }}
+        modal
+        onHide={() => setShowReleaseReport(false)}
+        footer={
+          <div className="flex justify-content-end gap-2">
+            <Button label="बंद करें" icon="pi pi-times" className="p-button-text p-button-secondary" onClick={() => setShowReleaseReport(false)} />
+            <Button label="प्रिंट करें (Print)" icon="pi pi-print" className="p-button-indigo font-bold" onClick={handlePrintReleaseReport} />
           </div>
-          <div className="pt-3">
-            <Button
-              label="Sign with DSC & Release Vehicle"
-              icon="pi pi-check-circle"
-              className="p-button-success w-full py-3"
-              onClick={handleDscRelease}
-              style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', border: 'none' }}
-            />
+        }
+      >
+        <div 
+          id="vehicle-release-card-preview"
+          style={{
+            backgroundColor: '#ffffff',
+            color: '#000000',
+            fontFamily: "'Noto Sans Devanagari', 'Outfit', sans-serif",
+            padding: '24px',
+            border: '2px solid #000000',
+            borderRadius: '0px',
+            margin: '10px 0',
+            fontSize: '12px',
+            lineHeight: '2.0'
+          }}
+        >
+          {/* Header Title */}
+          <div style={{ textAlign: 'center', fontSize: '16px', fontWeight: 'bold', marginBottom: '4px' }}>
+            कार्यालय जिला निर्वाचन अधिकारी (स्थानीय निर्वाचन) जिला बैतूल.
           </div>
-        </Card>
-      </div>
+          <div style={{ textAlign: 'center', fontSize: '14px', fontWeight: 'bold', marginBottom: '20px' }}>
+            ::वाहन मुक्ति आदेश::
+          </div>
+
+          <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center' }}>
+            <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>1-&nbsp;&nbsp;वाहन का नंबर तथा प्रकार :</span>
+            <span style={{ borderBottom: '1px dashed #000', flexGrow: 1, paddingLeft: '8px', fontWeight: 'bold', fontSize: '13px' }}>
+              &nbsp;{vehicleNo} / {vType}
+            </span>
+          </div>
+
+          <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center' }}>
+            <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>2-&nbsp;&nbsp;वाहन स्वामी/विभाग का नाम :</span>
+            <span style={{ borderBottom: '1px dashed #000', flexGrow: 1, paddingLeft: '8px', fontWeight: 'bold', fontSize: '13px' }}>
+              &nbsp;{owner}
+            </span>
+          </div>
+
+          <div style={{ textAlign: 'center', fontWeight: 'bold', margin: '15px 0', fontSize: '13px' }}>
+            —:00:—
+          </div>
+
+          <p style={{ textIndent: '40px', textAlign: 'justify', marginBottom: '14px', margin: '0 0 14px 0' }}>
+            पंचायत निर्वाचन 2022 हेतु उपर दर्शाया गया वाहन जिला निर्वाचन अधिकारी बैतूल के आदेशानुसार अधिग्रहित किया गया था। 
+            उक्त वाहन दिनांक <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{formatDate(reportMilo ? reportDate : null)}</span> को 
+            समय <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{reportMilo ? formatTime(reportDate) : '................'}</span> बजे 
+            माईलोमीटर रीडिंग <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{reportMilo ? `${reportMilo} km` : '................'}</span> पर कार्यालय में प्राप्त हुआ।
+          </p>
+
+          <p style={{ textIndent: '40px', textAlign: 'justify', marginBottom: '40px', margin: '0 0 40px 0' }}>
+            उक्त वाहन दिनांक <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{formatDate(releaseMilo ? releaseDate : null)}</span> को 
+            समय <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{releaseMilo ? formatTime(releaseDate) : '................'}</span> बजे 
+            निर्वाचन कार्य से मुक्त किया गया। वाहन मुक्त करते समय वाहन की माईलोमीटर रीडिंग 
+            <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{releaseMilo ? `${releaseMilo} km` : '................'}</span> तथा 
+            डीजल/पेट्रोल की मात्रा <span style={{ textDecoration: 'underline', fontWeight: 'bold', padding: '0 4px' }}>{releaseFuel ? `${releaseFuel} L` : '................'}</span> थी।
+          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '50px', padding: '0 10px' }}>
+            <div style={{ textAlign: 'center', width: '200px' }}>
+              <div style={{ borderTop: '1px solid #000', marginBottom: '5px' }}></div>
+              <div style={{ fontWeight: 'bold', fontSize: '11px' }}>(वाहन चालक के हस्ताक्षर)</div>
+            </div>
+            <div style={{ textAlign: 'center', width: '200px' }}>
+              <div style={{ borderTop: '1px solid #000', marginBottom: '5px' }}></div>
+              <div style={{ fontWeight: 'bold', fontSize: '11px' }}>प्रभारी अधिकारी (यातायात)</div>
+              <div style={{ fontWeight: 'bold', fontSize: '11px', marginTop: '2px' }}>बैतूल</div>
+            </div>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

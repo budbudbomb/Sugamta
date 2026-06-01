@@ -9,15 +9,7 @@ import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 import { Toolbar } from 'primereact/toolbar';
 import { SelectButton } from 'primereact/selectbutton';
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  Line,
-  Scatter,
-  XAxis,
-  YAxis,
-  ZAxis
-} from 'recharts';
+
 
 const INITIAL_SECTOR_DATA = {
   'Sarangpur': {
@@ -618,8 +610,8 @@ export default function RoutePlanning() {
         </div>
       </div>
 
-      {/* 2. Sector Booths Mapping Grid & Bulk Toolbar (Bottom Left Card) */}
-      <div className="col-12 lg:col-8">
+      {/* 2. Sector Booths Mapping Grid & Bulk Toolbar (Full Width Card) */}
+      <div className="col-12">
         <Card className="glass-panel h-full" title={
           <div className="flex align-items-center justify-content-between">
             <span className="text-lg font-bold text-slate-700 flex align-items-center">
@@ -833,101 +825,7 @@ export default function RoutePlanning() {
         </Card>
       </div>
 
-      {/* 3. Route Map Visualization (Bottom Right Card) */}
-      <div className="col-12 lg:col-4">
-        <Card className="glass-panel text-white h-full map-card-bg flex flex-column justify-content-between" style={{ minHeight: '440px' }}>
-          <div className="mb-2">
-            <div className="flex align-items-center justify-content-between">
-              <span className="text-base font-bold text-slate-200 flex align-items-center">
-                <i className="pi pi-map text-indigo-400 mr-2 text-lg"></i>Active Route Visualization
-              </span>
-              <span className="text-xs px-2 py-0.5 border-round bg-indigo-900 text-indigo-300 font-bold">GPS Map</span>
-            </div>
-            <p className="text-xs text-slate-400 m-0">Connecting starting point, dynamic checkpoints, and active booths.</p>
-          </div>
 
-          {/* Map canvas */}
-          <div className="flex-1 w-full flex align-items-center justify-content-center" style={{ minHeight: '190px' }}>
-            {Object.keys(activeRoutes).length === 0 ? (
-              <div className="text-center p-4">
-                <i className="pi pi-compass text-slate-500 text-3xl mb-2 animate-spin" style={{ animationDuration: '6s' }}></i>
-                <p className="text-xs text-slate-400 m-0">No active path. Assign routes in the mapping grid to plot tracks.</p>
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={200}>
-                <ComposedChart margin={{ top: 20, right: 20, bottom: 20, left: 10 }}>
-                  <XAxis type="number" dataKey="x" hide domain={[0, 100]} />
-                  <YAxis type="number" dataKey="y" hide domain={[0, 100]} />
-                  <ZAxis type="number" range={[100, 150]} />
-                  
-                  {/* Overlay path lines */}
-                  {Object.keys(routeChartPaths).map((routeName) => (
-                    <Line 
-                      key={routeName}
-                      data={routeChartPaths[routeName]}
-                      type="monotone" 
-                      dataKey="y" 
-                      stroke={getRouteColor(routeName)} 
-                      strokeWidth={3} 
-                      dot={false} 
-                      activeDot={false}
-                      animationDuration={300}
-                    />
-                  ))}
-                  
-                  {/* Scatter points */}
-                  {Object.keys(routeChartPaths).map((routeName) => (
-                    <Scatter 
-                      key={`scatter-${routeName}`}
-                      data={routeChartPaths[routeName]}
-                      dataKey="y" 
-                      shape={(props) => {
-                        const { cx, cy, payload } = props;
-                        let dotColor = getRouteColor(routeName);
-                        let dotRadius = 7;
-                        let label = `#${payload.boothNumber || 'CP'}`;
-
-                        if (payload.isStart) {
-                          dotColor = '#ef4444'; // Start HQ Red
-                          dotRadius = 10;
-                          label = 'HUB';
-                        } else if (payload.isCheckpoint) {
-                          dotColor = '#f59e0b'; // CP Yellow
-                          dotRadius = 8;
-                          label = 'CP';
-                        }
-
-                        return (
-                          <g>
-                            <circle cx={cx} cy={cy} r={dotRadius} fill={dotColor} stroke="#ffffff" strokeWidth={2} />
-                            {payload.isStart && <circle cx={cx} cy={cy} r={18} fill="none" stroke="#ef4444" strokeWidth={1} className="animate-ping" style={{ transformOrigin: `${cx}px ${cy}px` }} />}
-                            <text x={cx + 9} y={cy - 9} fill="#ffffff" fontSize="9px" fontWeight="bold" style={{ pointerEvents: 'none', filter: 'drop-shadow(1px 1px 2px rgba(0,0,0,0.8))' }}>{label}</text>
-                          </g>
-                        );
-                      }}
-                    />
-                  ))}
-                </ComposedChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-
-          {/* Mapped legend */}
-          {Object.keys(activeRoutes).length > 0 && (
-            <div className="mt-2 text-xs border-top-1 border-slate-700 pt-2 flex justify-content-between align-items-center" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-              <span className="text-slate-400">Routes Legend:</span>
-              <div className="flex flex-wrap gap-2">
-                {Object.keys(activeRoutes).map((name) => (
-                  <span key={name} className="font-bold flex align-items-center gap-1" style={{ color: getRouteColor(name) }}>
-                    <span className="w-2 h-2 border-circle inline-block" style={{ width: '8px', height: '8px', backgroundColor: getRouteColor(name) }}></span>
-                    {name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </Card>
-      </div>
 
       {/* 3. Refined "Route Configurations" Cards Section */}
       <div className="col-12 mt-4">
