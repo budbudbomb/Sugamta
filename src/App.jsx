@@ -111,7 +111,14 @@ function App() {
               </div>
               <span
                 className="border-circle flex align-items-center justify-content-center"
-                style={{ width: '44px', height: '44px', background: 'rgba(99,102,241,0.18)', color: '#c7d2fe' }}
+                style={{ 
+                  width: '44px', 
+                  height: '44px', 
+                  background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+                  border: '2px solid rgba(129, 140, 248, 0.4)',
+                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.15)',
+                  color: '#f8fafc'
+                }}
               >
                 <i className="pi pi-user text-xl"></i>
               </span>
