@@ -5416,12 +5416,13 @@ export function FuelBillingPortal() {
                   return (
                     <div 
                       key={log.id}
-                      className="p-3 border-round-xl border-1 border-slate-200 bg-white flex flex-column md:flex-row justify-content-between align-items-start md:align-items-center gap-3 animate-fade-in hover:bg-slate-50/50 transition-all duration-200"
+                      className="p-3 border-round-xl border-1 border-slate-200 bg-white flex flex-column lg:flex-row justify-content-between align-items-stretch gap-3 animate-fade-in hover:bg-slate-50/50 transition-all duration-200"
                       style={{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.01)' }}
                     >
-                      <div className="flex align-items-center gap-3">
+                      {/* Column 1: Vehicle & Station Details */}
+                      <div className="flex align-items-center gap-3 flex-1" style={{ minWidth: '220px' }}>
                         <span 
-                          className="p-2.5 border-circle flex align-items-center justify-content-center animate-fade-in"
+                          className="p-2.5 border-circle flex align-items-center justify-content-center flex-shrink-0 animate-fade-in"
                           style={{ 
                             width: '40px', 
                             height: '40px', 
@@ -5432,18 +5433,14 @@ export function FuelBillingPortal() {
                         >
                           <i className={`pi ${getVehicleTypeIcon(log.vehicleType)} text-sm`}></i>
                         </span>
-                        <div className="flex flex-column gap-0.5">
+                        <div className="flex flex-column gap-1">
                           <span className="font-bold text-slate-800 text-sm">{log.vehicleNo}</span>
-                          <div className="flex flex-wrap gap-3 align-items-center text-xs text-slate-500 font-medium">
-                            {log.stationName && (
-                              <span className="flex align-items-center gap-1.5 text-slate-600 font-semibold">
-                                <i className="pi pi-map-marker text-orange-500 text-xs"></i>
-                                {log.stationName}
-                              </span>
-                            )}
-                            <span>
-                              {getVehicleTypeTag(log.vehicleType)}
-                            </span>
+                          <span className="flex align-items-center gap-1.5 text-xs text-slate-600 font-semibold">
+                            <i className="pi pi-map-marker text-orange-500 text-xs"></i>
+                            {log.stationName}
+                          </span>
+                          <div className="flex gap-1.5 align-items-center mt-0.5">
+                            {getVehicleTypeTag(log.vehicleType)}
                             {log.owner && (
                               <span
                                 className="text-10px font-extrabold px-2 py-0.5 border-round flex align-items-center gap-1 uppercase"
@@ -5459,24 +5456,65 @@ export function FuelBillingPortal() {
                         </div>
                       </div>
 
-                      {/* Extreme Right: Quantity Filled & Amount Due / Settled Action */}
-                      <div className="flex align-items-center justify-content-end w-full md:w-auto pt-2.5 md:pt-0" style={{ gap: '16px', minWidth: '280px' }}>
-                        <div className="flex flex-column text-right" style={{ marginRight: '8px' }}>
-                          <span className="text-slate-800 font-extrabold text-sm" style={{ letterSpacing: '-0.01em' }}>{log.quantity}L Filled</span>
-                          {/* Rent line: only Private vehicles earn per-day rent */}
-                          {log.rent > 0 ? (
-                            <span className="text-10px font-bold text-teal-600 mt-1">
-                              + ₹{log.rent.toLocaleString('en-IN')} rent
-                              <span className="text-slate-400 font-medium"> ({log.days}d × ₹{(log.rentPerDay || 0).toLocaleString('en-IN')})</span>
-                            </span>
-                          ) : (
-                            (log.owner === 'Department') && (
-                              <span className="text-10px font-semibold text-slate-400 mt-1">No rent (Dept.)</span>
-                            )
-                          )}
-                          <span className="text-10px text-slate-400 font-medium mt-1">{log.date}</span>
-                        </div>
+                      {/* Vertical Separator for Large Screens */}
+                      <div className="hidden lg:block border-left-1 border-slate-100" style={{ borderLeft: '1px solid #f1f5f9' }}></div>
 
+                      {/* Column 2: Usage & Rent Details */}
+                      <div className="flex align-items-center gap-2.5 flex-1" style={{ minWidth: '150px' }}>
+                        <span className="p-2 bg-teal-50/50 text-teal-600 border-round-md flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', border: '1px solid #ccfbf1' }}>
+                          <i className="pi pi-calendar text-xs"></i>
+                        </span>
+                        <div className="flex flex-column">
+                          <span className="text-10px font-bold text-slate-400 uppercase tracking-wider">Rent Component</span>
+                          <span className="text-xs font-bold text-slate-700 mt-0.5">
+                            {log.days} {log.days > 1 ? 'Days' : 'Day'} Used
+                          </span>
+                          <span className="text-xs font-bold text-teal-600 mt-0.5">
+                            {log.rent > 0 ? `₹${log.rent.toLocaleString('en-IN')} Rent` : 'No Rent (Dept.)'}
+                          </span>
+                          {log.rent > 0 && (
+                            <span className="text-9px text-slate-400 font-medium mt-0.5">
+                              ₹{(log.rentPerDay || 0).toLocaleString('en-IN')} / day
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Vertical Separator for Large Screens */}
+                      <div className="hidden lg:block border-left-1 border-slate-100" style={{ borderLeft: '1px solid #f1f5f9' }}></div>
+
+                      {/* Column 3: Fuel Refill Details */}
+                      <div className="flex align-items-center gap-2.5 flex-1" style={{ minWidth: '150px' }}>
+                        <span className="p-2 bg-indigo-50/50 text-indigo-600 border-round-md flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', border: '1px solid #e0e7ff' }}>
+                          <i className="pi pi-tint text-xs"></i>
+                        </span>
+                        <div className="flex flex-column">
+                          <span className="text-10px font-bold text-slate-400 uppercase tracking-wider">Fuel Component</span>
+                          <span className="text-xs font-bold text-slate-700 mt-0.5">
+                            {log.quantity}L Dispensed
+                          </span>
+                          <span className="text-xs font-bold text-indigo-600 mt-0.5">
+                            ₹{log.fuelCost.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Fuel
+                          </span>
+                          <span className="text-9px text-slate-400 font-medium mt-0.5">
+                            ₹{(log.rate || 0).toFixed(2)} / Litre
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Vertical Separator for Large Screens */}
+                      <div className="hidden lg:block border-left-1 border-slate-100" style={{ borderLeft: '1px solid #f1f5f9' }}></div>
+
+                      {/* Column 4: Total & Status */}
+                      <div className="flex flex-row lg:flex-column align-items-center lg:align-items-end justify-content-between lg:justify-content-center gap-2 pt-2.5 lg:pt-0 border-top-1 lg:border-top-none border-slate-100 flex-1" style={{ minWidth: '180px' }}>
+                        <div className="flex flex-column lg:text-right">
+                          <span className="text-10px font-bold text-slate-400 uppercase tracking-wider">Total Bill</span>
+                          <span className="text-sm font-extrabold text-slate-800 mt-0.5">
+                            ₹{log.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                          <span className="text-9px text-slate-400 font-medium mt-0.5">{log.date}</span>
+                        </div>
+                        
                         <div className="flex align-items-center gap-2">
                           {isSettled ? (
                             <span 
@@ -5496,7 +5534,7 @@ export function FuelBillingPortal() {
                                 ₹{log.due.toFixed(2)} Due
                               </span>
                               <Button 
-                                label="Settled ?" 
+                                label="Settle" 
                                 icon="pi pi-check" 
                                 className="p-button-outlined p-button-success p-button-xs py-1.5 px-2.5 text-xs font-semibold"
                                 style={{ 
