@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import RoutePlanning from './screens/RoutePlanning';
+import OfficialVehicleRequirement from './screens/OfficialVehicleRequirement';
+import ROVehicleAllocation from './screens/ROVehicleAllocation';
 import Dashboard from './screens/Dashboard';
 import VehicleTracking from './screens/VehicleTracking';
+import VehicleRequisition from './screens/VehicleRequisition';
 import {
   SectorOfficerAppointment,
+  SectorMagistrateAppointment,
   VehicleAcquisition,
   VehicleAllocation,
   TransitLog,
@@ -23,8 +27,16 @@ function App() {
         return <Dashboard onNavigate={setActiveScreen} />;
       case 'route-planning':
         return <RoutePlanning />;
+      case 'official-vehicle-req':
+        return <OfficialVehicleRequirement />;
+      case 'ro-vehicle-allocation':
+        return <ROVehicleAllocation />;
+      case 'vehicle-requisition':
+        return <VehicleRequisition />;
       case 'sector-officer':
         return <SectorOfficerAppointment onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
+      case 'sector-magistrate':
+        return <SectorMagistrateAppointment onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
       case 'vehicle-acquisition':
         return <VehicleAcquisition onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
       case 'vehicle-allocation':

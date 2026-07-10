@@ -493,9 +493,37 @@ tr:hover .add-row-btn-container {
   border-radius: 50%;
 }
 
+
 /* Journey Tracker Active Step Pulse */
 @keyframes pulse-glow {
   0%   { box-shadow: 0 0 0 5px var(--stage-bg, #eef2ff), 0 0 10px 3px rgba(99,102,241,0.25); }
   50%  { box-shadow: 0 0 0 8px var(--stage-bg, #eef2ff), 0 0 22px 8px rgba(99,102,241,0.45); }
   100% { box-shadow: 0 0 0 5px var(--stage-bg, #eef2ff), 0 0 10px 3px rgba(99,102,241,0.25); }
 }
+
+/* Hide number input spinners globally */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Premium Timeline Card Styles */
+.premium-timeline-card {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.premium-timeline-card:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+}
+.premium-timeline-card .drag-grip-bar {
+  opacity: 0.3;
+  transition: opacity 0.2s;
+}
+.premium-timeline-card:hover .drag-grip-bar {
+  opacity: 0.8;
+}
+

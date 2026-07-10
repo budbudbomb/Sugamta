@@ -16,14 +16,38 @@ export default function Sidebar({ activeScreen, setActiveScreen, collapsed, setC
       description: 'Done by RO, Approved by DEO'
     },
     {
+      id: 'official-vehicle-req',
+      title: 'Add vehicle requirements',
+      icon: 'pi pi-id-card',
+      description: 'DEO, RO, SO, SM & Observer vehicles'
+    },
+    {
+      id: 'vehicle-requisition',
+      title: 'Vehicle Requisition',
+      icon: 'pi pi-list-check',
+      description: 'Register vehicles by category (RTO)'
+    },
+    {
+      id: 'ro-vehicle-allocation',
+      title: 'RO Vehicle Allocation',
+      icon: 'pi pi-directions',
+      description: 'Assign vehicles to official roles'
+    },
+    {
       id: 'sector-officer',
       title: 'Sector Officer Appt.',
       icon: 'pi pi-user-edit',
       description: 'Assign blocks & booths'
     },
     {
+      id: 'sector-magistrate',
+      title: 'Sector Magistrate Appt.',
+      icon: 'pi pi-briefcase',
+      description: 'Assign magistrates to sectors'
+    },
+    {
       id: 'vehicle-acquisition',
-      title: 'Vehicle Requisition',
+      title: 'Vehicle Acquisition',
       icon: 'pi pi-car',
       description: 'Departmental & private logs'
     },

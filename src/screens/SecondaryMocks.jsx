@@ -704,7 +704,7 @@ export function VehicleAcquisition({ onNext }) {
       {/* Top Header Panel */}
       <div className="col-12 flex align-items-center justify-content-between mb-2">
         <div>
-          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Requisition</h2>
+          <h2 className="m-0 font-bold gradient-text text-3xl">Vehicle Acquisition</h2>
           <p className="text-slate-500 m-0 mt-1 text-sm font-medium">District RTO Portal • Register and authorize municipal, departmental, or private requisitioned vehicles.</p>
         </div>
         <Button label="Download District Report" icon="pi pi-download" className="p-button-outlined" onClick={handleDownload} />
@@ -5032,18 +5032,19 @@ export function FuelBillingPortal() {
   const [amountPaid, setAmountPaid] = useState('2000');
   // No. of days the vehicle is deployed — auto-filled (default 1) but editable
   const [noOfDays, setNoOfDays] = useState('1');
+  const [logType, setLogType] = useState('fuel'); // 'fuel' or 'rent'
 
   // Logs database
   const [billingLogs, setBillingLogs] = useState({
     'fs-dhar-1': [
-      { id: 'log-1', date: '27/05/2026 10:15 am', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1025', vehicleType: 'Loading van', owner: 'Private', quantity: 45, rate: 96.50, days: 1, rentPerDay: 1200, rent: 1200.00, fuelCost: 4342.50, total: 5542.50, paid: 5542.50, due: 0.00, status: 'Settled' },
-      { id: 'log-2', date: '27/05/2026 02:30 pm', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1028', vehicleType: 'Bus', owner: 'Department', quantity: 120, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 11580.00, total: 11580.00, paid: 8000.00, due: 3580.00, status: 'Pending' }
+      { id: 'log-1', date: '27/05/2026 10:15 am', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1025', vehicleType: 'Loading van', owner: 'Private', quantity: 45, rate: 96.50, days: 1, rentPerDay: 1200, rent: 1200.00, fuelCost: 4342.50, fuelPaid: 4342.50, fuelDue: 0.00, fuelStatus: 'Settled', rentPaid: 0.00, rentDue: 1200.00, rentStatus: 'Pending' },
+      { id: 'log-2', date: '27/05/2026 02:30 pm', stationName: 'Bharat Petroleum - Dhar Central', vehicleNo: 'MP04-CE-1028', vehicleType: 'Bus', owner: 'Department', quantity: 120, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 11580.00, fuelPaid: 8000.00, fuelDue: 3580.00, fuelStatus: 'Pending', rentPaid: 0.00, rentDue: 0.00, rentStatus: 'Settled' }
     ],
     'fs-dhar-2': [
-      { id: 'log-3', date: '27/05/2026 11:45 am', stationName: 'Indian Oil - Mandu Crossing', vehicleNo: 'MP04-CE-1026', vehicleType: 'Car', owner: 'Department', quantity: 35, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 3377.50, total: 3377.50, paid: 0.00, due: 3377.50, status: 'Pending' }
+      { id: 'log-3', date: '27/05/2026 11:45 am', stationName: 'Indian Oil - Mandu Crossing', vehicleNo: 'MP04-CE-1026', vehicleType: 'Car', owner: 'Department', quantity: 35, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 3377.50, fuelPaid: 0.00, fuelDue: 3377.50, fuelStatus: 'Pending', rentPaid: 0.00, rentDue: 0.00, rentStatus: 'Settled' }
     ],
     'fs-bad-1': [
-      { id: 'log-4', date: '27/05/2026 09:00 am', stationName: 'HP Fuel Oasis - Badnawar Town', vehicleNo: 'MP04-CE-1030', vehicleType: 'Bus', owner: 'Department', quantity: 80, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 7720.00, total: 7720.00, paid: 7720.00, due: 0.00, status: 'Settled' }
+      { id: 'log-4', date: '27/05/2026 09:00 am', stationName: 'HP Fuel Oasis - Badnawar Town', vehicleNo: 'MP04-CE-1030', vehicleType: 'Bus', owner: 'Department', quantity: 80, rate: 96.50, days: 1, rentPerDay: 0, rent: 0.00, fuelCost: 7720.00, fuelPaid: 7720.00, fuelDue: 0.00, fuelStatus: 'Settled', rentPaid: 0.00, rentDue: 0.00, rentStatus: 'Settled' }
     ],
     'fs-sar-1': [],
     'fs-kuk-1': []
@@ -5053,9 +5054,9 @@ export function FuelBillingPortal() {
 
   // Calculate totals
   const totalLitres = activeLogs.reduce((acc, log) => acc + log.quantity, 0);
-  const totalCost = activeLogs.reduce((acc, log) => acc + log.total, 0);
-  const totalPaid = activeLogs.reduce((acc, log) => acc + log.paid, 0);
-  const totalDue = activeLogs.reduce((acc, log) => acc + log.due, 0);
+  const totalCost = activeLogs.reduce((acc, log) => acc + (log.fuelCost || 0) + (log.rent || 0), 0);
+  const totalFuelDue = activeLogs.reduce((acc, log) => acc + (log.fuelDue || 0), 0);
+  const totalRentDue = activeLogs.reduce((acc, log) => acc + (log.rentDue || 0), 0);
   const uniqueVehiclesCount = new Set(activeLogs.map(log => log.vehicleNo)).size;
 
   const handleAddLog = () => {
@@ -5091,8 +5092,18 @@ export function FuelBillingPortal() {
     const rentCalculated = daysNum * rentPerDayNum;
 
     const fuelCost = qtyNum * rateNum;
-    const totalCalculated = fuelCost + rentCalculated;
-    const dueCalculated = Math.max(0, totalCalculated - paidNum);
+    
+    // Settlement logic: Payment applies to fuel first, then to rent.
+    let remainingPayment = paidNum;
+    
+    let fuelPaid = Math.min(remainingPayment, fuelCost);
+    let fuelDue = fuelCost - fuelPaid;
+    let fuelStatus = fuelDue <= 0 ? 'Settled' : 'Pending';
+    remainingPayment -= fuelPaid;
+    
+    let rentPaid = Math.min(remainingPayment, rentCalculated);
+    let rentDue = rentCalculated - rentPaid;
+    let rentStatus = rentDue <= 0 ? 'Settled' : 'Pending';
 
     const now = new Date();
     const formattedDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
@@ -5110,10 +5121,12 @@ export function FuelBillingPortal() {
       rentPerDay: rentPerDayNum,
       rent: rentCalculated,
       fuelCost: fuelCost,
-      total: totalCalculated,
-      paid: paidNum,
-      due: dueCalculated,
-      status: dueCalculated === 0 ? 'Settled' : 'Pending'
+      fuelPaid: fuelPaid,
+      fuelDue: fuelDue,
+      fuelStatus: fuelStatus,
+      rentPaid: rentPaid,
+      rentDue: rentDue,
+      rentStatus: rentStatus
     };
 
     setBillingLogs(prev => ({
@@ -5141,35 +5154,108 @@ export function FuelBillingPortal() {
     toast.current.show({ severity: 'info', summary: 'Logs Cleared', detail: 'All billing logs for this station have been reset.', life: 2000 });
   };
 
-  const handleSettleLog = (logId) => {
+  const handleSettleFuel = (stationId) => {
     setBillingLogs(prev => {
-      const stationLogs = prev[selectedStation] || [];
-      const updatedLogs = stationLogs.map(log => {
-        if (log.id === logId) {
-          return {
-            ...log,
-            paid: log.total,
-            due: 0.00,
-            status: 'Settled'
-          };
-        }
-        return log;
-      });
+      const stationLogs = prev[stationId] || [];
+      const updatedLogs = stationLogs.map(log => ({
+        ...log,
+        fuelPaid: log.fuelCost,
+        fuelDue: 0.00,
+        fuelStatus: 'Settled'
+      }));
       return {
         ...prev,
-        [selectedStation]: updatedLogs
+        [stationId]: updatedLogs
       };
     });
 
     toast.current.show({
       severity: 'success',
-      summary: 'Payment Settled',
-      detail: 'Successfully settled outstanding due amount.',
+      summary: 'Fuel Settled',
+      detail: 'Successfully settled outstanding fuel amount for the station.',
+      life: 2500
+    });
+  };
+
+  const handleSettleRent = (vehicleNo) => {
+    setBillingLogs(prev => {
+      const newLogs = { ...prev };
+      Object.keys(newLogs).forEach(stationId => {
+        newLogs[stationId] = newLogs[stationId].map(log => {
+          if (log.vehicleNo === vehicleNo) {
+            return {
+              ...log,
+              rentPaid: log.rent,
+              rentDue: 0.00,
+              rentStatus: 'Settled'
+            };
+          }
+          return log;
+        });
+      });
+      return newLogs;
+    });
+
+    toast.current.show({
+      severity: 'success',
+      summary: 'Rent Settled',
+      detail: 'Successfully settled outstanding rent amount for the vehicle.',
       life: 2500
     });
   };
 
   const currentStationObj = fuelStationsList.find(s => s.value === selectedStation);
+
+  // Aggregated Fuel Logs (Grouped by Station)
+  const aggregatedFuelLogs = Object.keys(billingLogs).map(stationId => {
+    const logs = billingLogs[stationId];
+    if (!logs || logs.length === 0) return null;
+    const stationObj = fuelStationsList.find(s => s.value === stationId);
+    
+    const totalLitres = logs.reduce((sum, log) => sum + log.quantity, 0);
+    const totalFuelCost = logs.reduce((sum, log) => sum + log.fuelCost, 0);
+    const totalFuelDue = logs.reduce((sum, log) => sum + log.fuelDue, 0);
+    const isSettled = totalFuelDue <= 0;
+    
+    // count vehicles by type
+    const vehicleCounts = {};
+    logs.forEach(log => {
+      vehicleCounts[log.vehicleType] = (vehicleCounts[log.vehicleType] || 0) + 1;
+    });
+
+    return {
+      stationId,
+      stationName: stationObj ? stationObj.label : 'Unknown Station',
+      totalLitres,
+      totalFuelCost,
+      totalFuelDue,
+      isSettled,
+      vehicleCounts,
+      date: logs[0].date // use latest date
+    };
+  }).filter(Boolean);
+
+  // Aggregated Rent Logs (Grouped by Vehicle)
+  const rentLogsByVehicle = {};
+  Object.values(billingLogs).flat().forEach(log => {
+    if (log.rent > 0) {
+      if (!rentLogsByVehicle[log.vehicleNo]) {
+         rentLogsByVehicle[log.vehicleNo] = {
+            vehicleNo: log.vehicleNo,
+            vehicleType: log.vehicleType,
+            owner: log.owner,
+            totalDays: 0,
+            totalRent: 0,
+            totalRentDue: 0,
+            date: log.date
+         };
+      }
+      rentLogsByVehicle[log.vehicleNo].totalDays += log.days;
+      rentLogsByVehicle[log.vehicleNo].totalRent += log.rent;
+      rentLogsByVehicle[log.vehicleNo].totalRentDue += log.rentDue;
+    }
+  });
+  const aggregatedRentLogs = Object.values(rentLogsByVehicle);
 
   // Live rent calculation for the form preview
   const selectedVehObj = mockVehicles.find(v => v.value === selectedVehicle) || {};
@@ -5374,9 +5460,15 @@ export function FuelBillingPortal() {
 
             <div className="flex-1 flex align-items-center gap-3 p-3 bg-white border-1 border-slate-200 border-round-xl shadow-2xs">
               <span className="p-2.5 bg-red-50 text-red-600 border-circle flex align-items-center justify-content-center" style={{ width: '40px', height: '40px', border: '1px solid #fecaca' }}><i className="pi pi-exclamation-circle text-sm"></i></span>
-              <div className="flex flex-column">
-                <span className="text-10px font-extrabold text-slate-400 uppercase tracking-wider">Amount Due</span>
-                <span className="text-base font-bold text-red-600">₹{totalDue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <div className="flex flex-column gap-2" style={{ flex: '1 1 0' }}>
+                <div className="flex align-items-center justify-content-between bg-red-50 p-2 border-round shadow-2xs">
+                  <span className="text-10px font-extrabold text-red-500 uppercase tracking-wider">Fuel Due</span>
+                  <span className="text-sm font-bold text-red-600">₹{totalFuelDue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex align-items-center justify-content-between bg-amber-50 p-2 border-round shadow-2xs">
+                  <span className="text-10px font-extrabold text-amber-600 uppercase tracking-wider">Rent Due</span>
+                  <span className="text-sm font-bold text-amber-700">₹{totalRentDue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -5386,13 +5478,29 @@ export function FuelBillingPortal() {
             className="glass-panel"
             title={
               <div className="flex align-items-center justify-content-between pb-2 border-bottom-1 border-slate-100" style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <div className="flex align-items-center">
-                  <i className="pi pi-history text-teal-600 mr-2.5 text-lg"></i>
-                  <span className="text-base font-bold text-slate-800">Logbook</span>
+                <div className="flex align-items-center gap-4">
+                  <div className="flex align-items-center">
+                    <i className="pi pi-history text-teal-600 mr-2.5 text-lg"></i>
+                    <span className="text-base font-bold text-slate-800">Logbook</span>
+                  </div>
+                  <div className="flex bg-slate-100 border-round p-1">
+                    <button 
+                      className={`border-none px-3 py-1.5 border-round text-xs font-bold cursor-pointer transition-colors ${logType === 'fuel' ? 'bg-white text-indigo-600 shadow-1' : 'bg-transparent text-slate-500 hover:text-slate-700'}`}
+                      onClick={() => setLogType('fuel')}
+                    >
+                      <i className="pi pi-tint mr-1 text-10px"></i>Fuel
+                    </button>
+                    <button 
+                      className={`border-none px-3 py-1.5 border-round text-xs font-bold cursor-pointer transition-colors ${logType === 'rent' ? 'bg-white text-amber-600 shadow-1' : 'bg-transparent text-slate-500 hover:text-slate-700'}`}
+                      onClick={() => setLogType('rent')}
+                    >
+                      <i className="pi pi-calendar mr-1 text-10px"></i>Rent
+                    </button>
+                  </div>
                 </div>
                 {activeLogs.length > 0 && (
                   <Button 
-                    label="Reset Logs" 
+                    label="Reset Station Logs" 
                     icon="pi pi-trash" 
                     className="p-button-text p-button-sm text-red-500 font-bold p-0" 
                     onClick={handleClearAllLogs}
@@ -5401,21 +5509,92 @@ export function FuelBillingPortal() {
               </div>
             }
           >
-            {activeLogs.length === 0 ? (
+            {(logType === 'fuel' ? aggregatedFuelLogs : aggregatedRentLogs).length === 0 ? (
               <div className="flex flex-column align-items-center justify-content-center py-6 text-center animate-fade-in">
                 <span className="p-4 bg-slate-50 text-slate-400 border-circle mb-3 flex align-items-center justify-content-center" style={{ width: '80px', height: '80px' }}>
                   <i className="pi pi-history text-3xl"></i>
                 </span>
-                <h4 className="text-slate-700 m-0 font-bold">No Fillings Logged</h4>
-                <p className="text-slate-400 text-xs mt-1.5 max-w-15rem">Enter details on the left form to capture fuel filling records and track payment settlement claims.</p>
+                <h4 className="text-slate-700 m-0 font-bold">No Records Found</h4>
+                <p className="text-slate-400 text-xs mt-1.5 max-w-15rem">Enter details on the left form to capture logs and track payment settlement claims.</p>
               </div>
             ) : (
               <div className="flex flex-column mt-2 overflow-y-auto pr-1" style={{ gap: '14px', maxHeight: '380px' }}>
-                {activeLogs.map((log) => {
-                  const isSettled = log.status === 'Settled';
+                {logType === 'fuel' ? aggregatedFuelLogs.map((log) => {
+                  const isSettled = log.isSettled;
                   return (
                     <div 
-                      key={log.id}
+                      key={log.stationId}
+                      className="p-3 border-round-xl border-1 border-slate-200 bg-white flex flex-column animate-fade-in hover:bg-slate-50/50 transition-all duration-200"
+                      style={{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.01)', overflow: 'hidden' }}
+                    >
+                      {/* Top Row: Station Identity */}
+                      <div className="flex align-items-center gap-2 mb-2 pb-2" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <span 
+                          className="border-circle flex align-items-center justify-content-center flex-shrink-0"
+                          style={{ 
+                            width: '34px', 
+                            height: '34px', 
+                            background: isSettled ? '#ecfdf5' : '#fff5f5', 
+                            color: isSettled ? '#10b981' : '#ef4444',
+                            border: isSettled ? '1px solid #a7f3d0' : '1px solid #fca5a5'
+                          }}
+                        >
+                          <i className="pi pi-map-marker" style={{ fontSize: '13px' }}></i>
+                        </span>
+                        <span className="font-bold text-slate-800" style={{ fontSize: '13px' }}>{log.stationName}</span>
+                        <div className="flex gap-1.5 align-items-center ml-auto">
+                          {Object.entries(log.vehicleCounts).map(([type, count]) => (
+                            <span key={type} className="text-10px font-bold px-2 py-0.5 border-round bg-slate-100 text-slate-600 flex align-items-center gap-1" style={{ border: '1px solid #cbd5e1' }}>
+                              {type} <span className="text-white bg-slate-400 border-circle flex align-items-center justify-content-center font-bold" style={{ fontSize: '9px', width: '14px', height: '14px' }}>{count}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Bottom Row */}
+                      <div className="flex align-items-stretch gap-0" style={{ margin: '0 -2px' }}>
+                        <div className="flex align-items-center gap-3 px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
+                          <span className="border-round flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', background: '#eef2ff', border: '1px solid #e0e7ff', color: '#6366f1' }}>
+                            <i className="pi pi-tint" style={{ fontSize: '12px' }}></i>
+                          </span>
+                          <div className="flex flex-column" style={{ minWidth: 0 }}>
+                            <span className="font-bold text-slate-400 uppercase" style={{ fontSize: '10px', letterSpacing: '0.04em' }}>Total Dispensed</span>
+                            <span className="font-bold text-slate-700" style={{ fontSize: '14px' }}>
+                              {log.totalLitres}L
+                            </span>
+                            <span className="font-extrabold" style={{ fontSize: '14px', color: '#6366f1' }}>
+                              ₹{log.totalFuelCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div style={{ width: '1px', background: '#f1f5f9', flexShrink: 0 }}></div>
+
+                        <div className="flex flex-column align-items-end justify-content-center px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
+                           <span className="font-bold text-slate-400 uppercase mb-1" style={{ fontSize: '9px', letterSpacing: '0.04em' }}>Payment Status</span>
+                           {isSettled ? (
+                              <span className="text-10px font-extrabold border-round px-3 py-1.5 uppercase bg-green-50 text-green-700 border-1 flex align-items-center gap-1" style={{ borderColor: '#bbf7d0', borderRadius: '4px' }}>
+                                <i className="pi pi-check text-10px"></i> Settled
+                              </span>
+                           ) : (
+                              <div className="flex align-items-center gap-3">
+                                <div className="flex flex-column align-items-end">
+                                  <span className="text-xs font-bold text-slate-400">Due</span>
+                                  <span className="text-sm font-extrabold text-red-500">₹{(log.totalFuelDue || 0).toFixed(2)}</span>
+                                </div>
+                                <Button label="Settle Now" icon="pi pi-check" className="p-button-outlined p-button-success p-button-xs py-1.5 px-3 text-xs font-bold" style={{ borderRadius: '6px', fontSize: '11px', height: '30px', background: '#ecfdf5', borderColor: '#34d399', color: '#059669', borderWidth: '1px' }} onClick={() => handleSettleFuel(log.stationId)} />
+                              </div>
+                           )}
+                           <span className="text-slate-400 font-medium mt-1" style={{ fontSize: '9px' }}>Latest: {log.date}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }) : aggregatedRentLogs.map((log) => {
+                  const isSettled = log.totalRentDue <= 0;
+                  return (
+                    <div 
+                      key={log.vehicleNo}
                       className="p-3 border-round-xl border-1 border-slate-200 bg-white flex flex-column animate-fade-in hover:bg-slate-50/50 transition-all duration-200"
                       style={{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.01)', overflow: 'hidden' }}
                     >
@@ -5434,10 +5613,6 @@ export function FuelBillingPortal() {
                           <i className={`pi ${getVehicleTypeIcon(log.vehicleType)}`} style={{ fontSize: '13px' }}></i>
                         </span>
                         <span className="font-bold text-slate-800" style={{ fontSize: '13px' }}>{log.vehicleNo}</span>
-                        <span className="flex align-items-center gap-1 text-slate-500 font-semibold" style={{ fontSize: '11px' }}>
-                          <i className="pi pi-map-marker text-orange-500" style={{ fontSize: '10px' }}></i>
-                          {log.stationName}
-                        </span>
                         <div className="flex gap-1.5 align-items-center ml-auto">
                           {getVehicleTypeTag(log.vehicleType)}
                           {log.owner && (
@@ -5456,100 +5631,43 @@ export function FuelBillingPortal() {
                         </div>
                       </div>
 
-                      {/* Bottom Row: 3 metric columns */}
+                      {/* Bottom Row */}
                       <div className="flex align-items-stretch gap-0" style={{ margin: '0 -2px' }}>
-
-                        {/* Col 1: Rent Component */}
-                        <div className="flex align-items-center gap-2 px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
-                          <span className="border-round flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', background: '#f0fdfa', border: '1px solid #ccfbf1', color: '#0d9488' }}>
-                            <i className="pi pi-calendar" style={{ fontSize: '11px' }}></i>
+                        <div className="flex align-items-center gap-3 px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
+                          <span className="border-round flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', background: '#fffbeb', border: '1px solid #fef3c7', color: '#d97706' }}>
+                            <i className="pi pi-calendar" style={{ fontSize: '12px' }}></i>
                           </span>
                           <div className="flex flex-column" style={{ minWidth: 0 }}>
-                            <span className="font-bold text-slate-400 uppercase" style={{ fontSize: '9px', letterSpacing: '0.04em' }}>Rent</span>
-                            <span className="font-bold text-slate-700" style={{ fontSize: '12px' }}>
-                              {log.days} {log.days > 1 ? 'Days' : 'Day'}
+                            <span className="font-bold text-slate-400 uppercase" style={{ fontSize: '10px', letterSpacing: '0.04em' }}>Total Deployment</span>
+                            <span className="font-bold text-slate-700" style={{ fontSize: '14px' }}>
+                              {log.totalDays} {log.totalDays > 1 ? 'Days' : 'Day'}
                             </span>
-                            <span className="font-bold" style={{ fontSize: '12px', color: '#0d9488' }}>
-                              {log.rent > 0 ? `₹${log.rent.toLocaleString('en-IN')}` : '—'}
-                            </span>
-                            <span className="text-slate-400 font-medium" style={{ fontSize: '9px' }}>
-                              {log.rent > 0 ? `₹${(log.rentPerDay || 0).toLocaleString('en-IN')}/day` : 'Dept. vehicle'}
+                            <span className="font-extrabold" style={{ fontSize: '14px', color: '#d97706' }}>
+                              ₹{log.totalRent.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                             </span>
                           </div>
                         </div>
-
-                        {/* Divider */}
-                        <div style={{ width: '1px', background: '#f1f5f9', flexShrink: 0 }}></div>
-
-                        {/* Col 2: Fuel Component */}
-                        <div className="flex align-items-center gap-2 px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
-                          <span className="border-round flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', background: '#eef2ff', border: '1px solid #e0e7ff', color: '#6366f1' }}>
-                            <i className="pi pi-tint" style={{ fontSize: '11px' }}></i>
-                          </span>
-                          <div className="flex flex-column" style={{ minWidth: 0 }}>
-                            <span className="font-bold text-slate-400 uppercase" style={{ fontSize: '9px', letterSpacing: '0.04em' }}>Fuel</span>
-                            <span className="font-bold text-slate-700" style={{ fontSize: '12px' }}>
-                              {log.quantity}L
-                            </span>
-                            <span className="font-bold" style={{ fontSize: '12px', color: '#6366f1' }}>
-                              ₹{log.fuelCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                            <span className="text-slate-400 font-medium" style={{ fontSize: '9px' }}>
-                              ₹{(log.rate || 0).toFixed(2)}/L
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Divider */}
-                        <div style={{ width: '1px', background: '#f1f5f9', flexShrink: 0 }}></div>
-
-                        {/* Col 3: Total & Status */}
-                        <div className="flex flex-column align-items-end justify-content-center px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
-                          <span className="font-bold text-slate-400 uppercase" style={{ fontSize: '9px', letterSpacing: '0.04em' }}>Total</span>
-                          <span className="font-extrabold text-slate-800" style={{ fontSize: '14px' }}>
-                            ₹{log.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </span>
-                          <span className="text-slate-400 font-medium" style={{ fontSize: '9px' }}>{log.date}</span>
                         
-                        <div className="flex align-items-center gap-2">
-                          {isSettled ? (
-                            <span 
-                              className="text-10px font-extrabold border-round px-2.5 py-1.5 uppercase bg-green-50 text-green-700 border-1 flex align-items-center gap-1"
-                              style={{ borderColor: '#bbf7d0', borderRadius: '4px' }}
-                            >
-                              <i className="pi pi-check text-10px"></i>
-                              Settled
-                            </span>
-                          ) : (
-                            <div className="flex align-items-center gap-2 animate-fade-in">
-                              <span 
-                                className="text-10px font-extrabold border-round px-2.5 py-1.5 uppercase bg-amber-50 text-amber-700 border-1 flex align-items-center gap-1"
-                                style={{ borderColor: '#fde68a', borderRadius: '4px' }}
-                              >
-                                <i className="pi pi-clock text-10px animate-pulse"></i>
-                                ₹{log.due.toFixed(2)} Due
+                        <div style={{ width: '1px', background: '#f1f5f9', flexShrink: 0 }}></div>
+
+                        <div className="flex flex-column align-items-end justify-content-center px-2" style={{ flex: '1 1 0', minWidth: 0 }}>
+                           <span className="font-bold text-slate-400 uppercase mb-1" style={{ fontSize: '9px', letterSpacing: '0.04em' }}>Payment Status</span>
+                           {isSettled ? (
+                              <span className="text-10px font-extrabold border-round px-3 py-1.5 uppercase bg-green-50 text-green-700 border-1 flex align-items-center gap-1" style={{ borderColor: '#bbf7d0', borderRadius: '4px' }}>
+                                <i className="pi pi-check text-10px"></i> Settled
                               </span>
-                              <Button 
-                                label="Settle" 
-                                icon="pi pi-check" 
-                                className="p-button-outlined p-button-success p-button-xs py-1.5 px-2.5 text-xs font-semibold"
-                                style={{ 
-                                  borderRadius: '4px', 
-                                  fontSize: '9px', 
-                                  height: '24px', 
-                                  background: 'transparent',
-                                  borderColor: '#22c55e',
-                                  color: '#22c55e',
-                                  borderWidth: '1px'
-                                }}
-                                onClick={() => handleSettleLog(log.id)}
-                              />
-                            </div>
-                          )}
-                        </div>
+                           ) : (
+                              <div className="flex align-items-center gap-3">
+                                <div className="flex flex-column align-items-end">
+                                  <span className="text-xs font-bold text-slate-400">Due</span>
+                                  <span className="text-sm font-extrabold text-amber-600">₹{(log.totalRentDue || 0).toFixed(2)}</span>
+                                </div>
+                                <Button label="Settle Now" icon="pi pi-check" className="p-button-outlined p-button-warning p-button-xs py-1.5 px-3 text-xs font-bold" style={{ borderRadius: '6px', fontSize: '11px', height: '30px', background: '#fffbeb', borderColor: '#fbbf24', color: '#d97706', borderWidth: '1px' }} onClick={() => handleSettleRent(log.vehicleNo)} />
+                              </div>
+                           )}
+                           <span className="text-slate-400 font-medium mt-1" style={{ fontSize: '9px' }}>Latest: {log.date}</span>
                         </div>
                       </div>
-
                     </div>
                   );
                 })}
@@ -5558,6 +5676,15 @@ export function FuelBillingPortal() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function SectorMagistrateAppointment({ onNext }) {
+  return (
+    <div className="flex align-items-center justify-content-center min-h-screen text-slate-500 font-medium">
+      <h2>Sector Magistrate Appointment Mock</h2>
+      <button className="p-button" onClick={() => onNext('dashboard')}>Go Back</button>
     </div>
   );
 }
