@@ -139,10 +139,8 @@ const ROLES = [
 
 const emptyForm = () => ({
   district: 'Rajgarh',
-  quantity: 1,
   observerCount: 1,
-  vehicleType: null,
-  vehicleSubType: null,
+  vehicles: [{ type: null, subType: null }],
   dateFrom: null,
   dateTo: null,
   departureTime: null,
@@ -162,7 +160,7 @@ export default function OfficialVehicleRequirement() {
     return init;
   });
   const [requirements, setRequirements] = useState([]);
-  const [editingId, setEditingId] = useState(null);
+  const [editingIds, setEditingIds] = useState([]);
 
   const activeRole = ROLES.find((r) => r.id === activeRoleId);
   const form = forms[activeRoleId];
@@ -170,7 +168,6 @@ export default function OfficialVehicleRequirement() {
   const setField = (field, value) => {
     setForms((prev) => {
       const updated = { ...prev[activeRoleId], [field]: value };
-      if (field === 'vehicleType') updated.vehicleSubType = null;
       return { ...prev, [activeRoleId]: updated };
     });
   };
@@ -179,13 +176,15 @@ export default function OfficialVehicleRequirement() {
     const r = activeRole;
     const f = form;
     if (r.showDistrict && !f.district) return 'Please select a District.';
-    if (!f.vehicleType) return 'Please select a Vehicle Type.';
-    if (!f.vehicleSubType) return 'Please select a Vehicle Sub-Type.';
+    if (!f.vehicles || f.vehicles.length === 0) return 'Please add at least one vehicle.';
+    for (let i = 0; i < f.vehicles.length; i++) {
+      if (!f.vehicles[i].type) return `Please select a Vehicle Type for row ${i + 1}.`;
+      if (!f.vehicles[i].subType) return `Please select a Vehicle Sub-Type for row ${i + 1}.`;
+    }
     if (!f.dateFrom) return 'Please select a From Date.';
     if (!f.dateTo) return 'Please select a To Date.';
     if (f.dateTo < f.dateFrom) return 'To Date must be after From Date.';
     if (!f.departureTime) return 'Please select a Departure Time.';
-    if (!r.fixedQty && (!f.quantity || f.quantity < 1)) return 'Quantity must be at least 1.';
     return null;
   };
 
@@ -219,52 +218,50 @@ export default function OfficialVehicleRequirement() {
       status: 'Draft',
     };
 
-    if (editingId) {
-      const entry = { ...baseEntry, id: editingId, sectorNo: r.id === 'sector-officer' ? f.sector : null, zoneNo: r.id === 'sector-magistrate' ? f.zone : (r.id === 'flying-squad' && f.fstLevel === 'Zone' ? f.zone : null) };
-      setRequirements((prev) => prev.map((req) => req.id === editingId ? entry : req));
-      setEditingId(null);
-      toast.current.show({ severity: 'success', summary: 'Updated', detail: `${r.label} requirement updated.`, life: 3000 });
-      upsertRequirement(entry);
-    } else {
-      let entriesToAdd = [{
-        ...baseEntry,
-        id: `REQ-${Date.now()}`,
-        sectorNo: r.id === 'sector-officer' ? f.sector : null,
-        zoneNo: r.id === 'sector-magistrate' ? f.zone : (r.id === 'flying-squad' && f.fstLevel === 'Zone' ? f.zone : null)
-      }];
+    let entriesToAdd = (f.vehicles || [{ type: null, subType: null }]).map((v, idx) => ({
+      ...baseEntry,
+      id: `REQ-${Date.now()}-${idx}`,
+      vehicleType: v.type,
+      vehicleSubType: v.subType,
+      quantity: 1,
+      sectorNo: r.id === 'sector-officer' ? f.sector : null,
+      zoneNo: r.id === 'sector-magistrate' ? f.zone : (r.id === 'flying-squad' && f.fstLevel === 'Zone' ? f.zone : null)
+    }));
 
-      setRequirements((prev) => {
-        let updated = [...prev];
-        let msgs = [];
-        entriesToAdd.forEach(entry => {
-          const existingIdx = updated.findIndex((req) => 
-            req.roleId === entry.roleId &&
-            req.vehicleType === entry.vehicleType &&
-            req.vehicleSubType === entry.vehicleSubType &&
-            req.sectorNo === entry.sectorNo &&
-            req.zoneNo === entry.zoneNo &&
-            req.status === 'Draft'
-          );
-          if (existingIdx !== -1) {
-            const exist = updated[existingIdx];
-            updated[existingIdx] = {
-              ...exist,
-              quantity: exist.quantity + entry.quantity,
-              remarks: exist.remarks && entry.remarks 
-                ? `${exist.remarks}; ${entry.remarks}` 
-                : (exist.remarks || entry.remarks || '')
-            };
-            msgs.push(`Added ${entry.quantity} more ${entry.vehicleSubType}${entry.sectorNo ? ` for Sector ${entry.sectorNo}` : ''}.`);
-          } else {
-            updated.push(entry);
-            msgs.push(`Added ${r.label} requirement${entry.sectorNo ? ` for Sector ${entry.sectorNo}` : ''}.`);
-          }
-        });
-        toast.current.show({ severity: 'success', summary: 'Added', detail: 'Requirements saved to summary.', life: 3000 });
-        return updated;
-      });
-      entriesToAdd.forEach(entry => upsertRequirement(entry));
+    if (editingIds.length > 0) {
+      editingIds.forEach(id => removeRequirement(id));
     }
+
+    setRequirements((prev) => {
+      let updated = editingIds.length > 0 ? prev.filter(req => !editingIds.includes(req.id)) : [...prev];
+      entriesToAdd.forEach(entry => {
+        const existingIdx = updated.findIndex((req) => 
+          req.roleId === entry.roleId &&
+          req.vehicleType === entry.vehicleType &&
+          req.vehicleSubType === entry.vehicleSubType &&
+          req.sectorNo === entry.sectorNo &&
+          req.zoneNo === entry.zoneNo &&
+          req.status === 'Draft'
+        );
+        if (existingIdx !== -1) {
+          const exist = updated[existingIdx];
+          updated[existingIdx] = {
+            ...exist,
+            quantity: exist.quantity + entry.quantity,
+            remarks: exist.remarks && entry.remarks 
+              ? `${exist.remarks}; ${entry.remarks}` 
+              : (exist.remarks || entry.remarks || '')
+          };
+        } else {
+          updated.push(entry);
+        }
+      });
+      toast.current.show({ severity: 'success', summary: editingIds.length > 0 ? 'Updated' : 'Added', detail: editingIds.length > 0 ? 'Requirement updated.' : 'Requirements saved to summary.', life: 3000 });
+      return updated;
+    });
+    entriesToAdd.forEach(entry => upsertRequirement(entry));
+    if (editingIds.length > 0) setEditingIds([]);
+
     setForms((prev) => ({ 
       ...prev, 
       [activeRoleId]: {
@@ -276,40 +273,45 @@ export default function OfficialVehicleRequirement() {
     }));
   };
 
-  const handleEdit = (entry) => {
-    setActiveRoleId(entry.roleId);
+  const handleEditGroup = (reqsGroup) => {
+    const first = reqsGroup[0];
+    setActiveRoleId(first.roleId);
+    
+    let expandedVehicles = [];
+    reqsGroup.forEach(r => {
+      const q = r.quantity || 1;
+      for (let i = 0; i < q; i++) {
+        expandedVehicles.push({ type: r.vehicleType, subType: r.vehicleSubType });
+      }
+    });
+
     setForms((prev) => ({
       ...prev,
-      [entry.roleId]: {
-        district: entry.district,
-        quantity: entry.quantity,
-        observerCount: entry.observerCount || 1,
-        vehicleType: entry.vehicleType,
-        vehicleSubType: entry.vehicleSubType,
-        dateFrom: entry.dateFrom,
-        dateTo: entry.dateTo,
-        departureTime: entry.departureTime,
-        remarks: entry.remarks,
-        sector: entry.sectorNo || '1',
-        zone: entry.zoneNo || '1',
-        fstLevel: entry.roleId === 'flying-squad' && entry.zoneNo ? 'Zone' : 'Block',
+      [first.roleId]: {
+        district: first.district,
+        observerCount: first.observerCount || 1,
+        vehicles: expandedVehicles,
+        dateFrom: first.dateFrom,
+        dateTo: first.dateTo,
+        departureTime: first.departureTime,
+        remarks: first.remarks,
+        sector: first.sectorNo || '1',
+        zone: first.zoneNo || '1',
+        fstLevel: first.roleId === 'flying-squad' && first.zoneNo ? 'Zone' : 'Block',
       },
     }));
-    setEditingId(entry.id);
+    setEditingIds(reqsGroup.map(r => r.id));
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Called by the card-level modal to save edits directly into the requirements list
-  const handleUpdateReq = (updated) => {
-    setRequirements((prev) => prev.map((r) => r.id === updated.id ? { ...r, ...updated } : r));
-    upsertRequirement(updated); // sync to store
-    toast.current.show({ severity: 'success', summary: 'Updated', detail: 'Requirement updated successfully.', life: 3000 });
   };
 
   const handleDelete = (id) => {
     setRequirements((prev) => prev.filter((r) => r.id !== id));
-    removeRequirement(id); // sync to store
-    if (editingId === id) { setEditingId(null); setForms((prev) => ({ ...prev, [activeRoleId]: emptyForm() })); }
+    removeRequirement(id);
+    if (editingIds.includes(id)) {
+      const nextIds = editingIds.filter(eId => eId !== id);
+      setEditingIds(nextIds);
+      if (nextIds.length === 0) setForms((prev) => ({ ...prev, [activeRoleId]: emptyForm() }));
+    }
     toast.current.show({ severity: 'info', summary: 'Removed', detail: 'Requirement deleted.', life: 2000 });
   };
 
@@ -376,7 +378,7 @@ export default function OfficialVehicleRequirement() {
             return (
               <button
                 key={role.id}
-                onClick={() => { setActiveRoleId(role.id); setEditingId(null); }}
+                onClick={() => { setActiveRoleId(role.id); setEditingIds([]); }}
                 style={{
                   border: 'none', cursor: 'pointer', background: 'transparent',
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
@@ -432,164 +434,176 @@ export default function OfficialVehicleRequirement() {
       </div>
 
 
-      {/* ── Form Card ── */}
-      <div style={{ background: '#fff', borderRadius: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', border: `1.5px solid #e2e8f0`, marginBottom: '28px', overflow: 'hidden' }}>
-        {/* Card Header */}
-        <div style={{ background: `linear-gradient(120deg, #eef2ff 0%, #fff 100%)`, borderBottom: `1px solid #e2e8f0`, padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{ width: 46, height: 46, borderRadius: 13, background: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 4px 14px rgba(99,102,241,0.2)` }}>
-              <i className={activeRole.icon} style={{ color: '#fff', fontSize: 18 }} />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <span style={{ fontWeight: 800, fontSize: 16, color: '#1e293b' }}>{activeRole.label}</span>
-              </div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6366f1', letterSpacing: '0.04em' }}>
-                Vehicle Requirement Form
-                {editingId && <span style={{ marginLeft: 8, background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: 6, fontSize: 10 }}>✏️ Editing</span>}
-              </div>
-            </div>
-          </div>
-
-          {/* Right side info (Sector / Zone / Fixed Qty) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {activeRole.id === 'sector-officer' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#475569', marginRight: '2px' }}>SECTOR</span>
-                {['1', '2', '3', '4'].map(sec => {
-                  const count = requirements.filter(r => r.roleId === activeRole.id && r.sectorNo === sec).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
-                  return (
-                    <div key={sec} style={{ position: 'relative' }}>
-                      <button
-                        onClick={() => setField('sector', sec)}
-                        style={{
-                          width: 38, height: 38, borderRadius: '50%',
-                          border: form.sector === sec ? 'none' : '1px solid #cbd5e1',
-                          background: form.sector === sec ? '#6366f1' : '#fff',
-                          color: form.sector === sec ? '#fff' : '#475569',
-                          fontWeight: 800, fontSize: 15, cursor: 'pointer',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          boxShadow: form.sector === sec ? '0 2px 6px rgba(99,102,241,0.3)' : 'none',
-                          transition: 'all 0.2s', outline: 'none'
-                        }}
-                      >
-                        {sec}
-                      </button>
-                      {count > 0 && (
-                        <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
-                          {count}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {activeRole.id === 'sector-magistrate' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#475569', marginRight: '2px' }}>ZONE</span>
-                {['1', '2', '3', '4'].map(z => {
-                  const count = requirements.filter(r => r.roleId === activeRole.id && r.zoneNo === z).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
-                  return (
-                    <div key={z} style={{ position: 'relative' }}>
-                      <button
-                        onClick={() => setField('zone', z)}
-                        style={{
-                          width: 38, height: 38, borderRadius: '50%',
-                          border: form.zone === z ? 'none' : '1px solid #cbd5e1',
-                          background: form.zone === z ? '#ec4899' : '#fff',
-                          color: form.zone === z ? '#fff' : '#475569',
-                          fontWeight: 800, fontSize: 15, cursor: 'pointer',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          boxShadow: form.zone === z ? '0 2px 6px rgba(236,72,153,0.3)' : 'none',
-                          transition: 'all 0.2s', outline: 'none'
-                        }}
-                      >
-                        {z}
-                      </button>
-                      {count > 0 && (
-                        <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
-                          {count}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {activeRole.id === 'flying-squad' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 8, padding: 3, border: '1px solid #e2e8f0' }}>
-                  <button
-                    onClick={() => setField('fstLevel', 'Block')}
-                    style={{
-                      padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 700,
-                      background: form.fstLevel === 'Block' ? '#fff' : 'transparent',
-                      color: form.fstLevel === 'Block' ? '#f59e0b' : '#64748b',
-                      border: 'none', cursor: 'pointer',
-                      boxShadow: form.fstLevel === 'Block' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    Block-Level
-                  </button>
-                  <button
-                    onClick={() => setField('fstLevel', 'Zone')}
-                    style={{
-                      padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 700,
-                      background: form.fstLevel === 'Zone' ? '#fff' : 'transparent',
-                      color: form.fstLevel === 'Zone' ? '#f59e0b' : '#64748b',
-                      border: 'none', cursor: 'pointer',
-                      boxShadow: form.fstLevel === 'Zone' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    Zone-Level
-                  </button>
-                </div>
-                {form.fstLevel === 'Zone' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: 1, height: 20, background: '#e2e8f0' }} />
-                    {['1', '2', '3', '4'].map(z => {
-                      const count = requirements.filter(r => r.roleId === activeRole.id && r.zoneNo === z).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
-                      return (
-                        <div key={z} style={{ position: 'relative' }}>
-                          <button
-                            onClick={() => setField('zone', z)}
-                            style={{
-                              width: 34, height: 34, borderRadius: '50%',
-                              border: form.zone === z ? 'none' : '1px solid #cbd5e1',
-                              background: form.zone === z ? '#f59e0b' : '#fff',
-                              color: form.zone === z ? '#fff' : '#475569',
-                              fontWeight: 800, fontSize: 14, cursor: 'pointer',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              boxShadow: form.zone === z ? '0 2px 6px rgba(245,158,11,0.3)' : 'none',
-                              transition: 'all 0.2s', outline: 'none'
-                            }}
-                          >
-                            {z}
-                          </button>
-                          {count > 0 && (
-                            <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
-                              {count}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+      {/* ── SPLIT LAYOUT ── */}
+      <div style={{ display: 'flex', gap: '24px', alignItems: 'stretch', flexWrap: 'wrap' }}>
+        
+        {/* ── LEFT COLUMN: FORM ── */}
+        <div style={{ flex: '0 0 540px', minWidth: 320, width: '100%', marginBottom: '28px' }}>
+          {/* ── Form Card ── */}
+          <div style={{ flex: 1, background: '#fff', borderRadius: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', border: `1.5px solid #e2e8f0`, overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* Card Header */}
+            <div style={{ flexShrink: 0, background: `linear-gradient(120deg, #eef2ff 0%, #fff 100%)`, borderBottom: `1px solid #e2e8f0`, padding: '18px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              
+              {/* Top Row: Title & Small Controls */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div style={{ width: 46, height: 46, borderRadius: 13, background: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 4px 14px rgba(99,102,241,0.2)` }}>
+                    <i className={activeRole.icon} style={{ color: '#fff', fontSize: 18 }} />
                   </div>
-                )}
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                      <span style={{ fontWeight: 800, fontSize: 16, color: '#1e293b' }}>{activeRole.label}</span>
+                    </div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#6366f1', letterSpacing: '0.04em' }}>
+                      Vehicle Requirement Form
+                      {editingIds.length > 0 && <span style={{ marginLeft: 8, background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: 6, fontSize: 10 }}>✏️ Editing</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right side info (Sector / Zone / Fixed Qty) - Excludes FST */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  {activeRole.id === 'sector-officer' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: '#475569', marginRight: '2px' }}>SECTOR</span>
+                      {['1', '2', '3', '4'].map(sec => {
+                        const count = requirements.filter(r => r.roleId === activeRole.id && r.sectorNo === sec).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
+                        return (
+                          <div key={sec} style={{ position: 'relative' }}>
+                            <button
+                              onClick={() => setField('sector', sec)}
+                              style={{
+                                width: 38, height: 38, borderRadius: '50%',
+                                border: form.sector === sec ? 'none' : '1px solid #cbd5e1',
+                                background: form.sector === sec ? '#6366f1' : '#fff',
+                                color: form.sector === sec ? '#fff' : '#475569',
+                                fontWeight: 800, fontSize: 15, cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                boxShadow: form.sector === sec ? '0 2px 6px rgba(99,102,241,0.3)' : 'none',
+                                transition: 'all 0.2s', outline: 'none'
+                              }}
+                            >
+                              {sec}
+                            </button>
+                            {count > 0 && (
+                              <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
+                                {count}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {activeRole.id === 'sector-magistrate' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: '#475569', marginRight: '2px' }}>ZONE</span>
+                      {['1', '2', '3', '4'].map(z => {
+                        const count = requirements.filter(r => r.roleId === activeRole.id && r.zoneNo === z).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
+                        return (
+                          <div key={z} style={{ position: 'relative' }}>
+                            <button
+                              onClick={() => setField('zone', z)}
+                              style={{
+                                width: 38, height: 38, borderRadius: '50%',
+                                border: form.zone === z ? 'none' : '1px solid #cbd5e1',
+                                background: form.zone === z ? '#ec4899' : '#fff',
+                                color: form.zone === z ? '#fff' : '#475569',
+                                fontWeight: 800, fontSize: 15, cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                boxShadow: form.zone === z ? '0 2px 6px rgba(236,72,153,0.3)' : 'none',
+                                transition: 'all 0.2s', outline: 'none'
+                              }}
+                            >
+                              {z}
+                            </button>
+                            {count > 0 && (
+                              <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
+                                {count}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {activeRole.fixedQty && (
+                    <div style={{ background: 'rgba(255,255,255,0.85)', border: `1px solid #e2e8f0`, borderRadius: 10, padding: '8px 14px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 700, marginBottom: 2 }}>Vehicles</div>
+                      <div style={{ fontWeight: 800, fontSize: 22, color: '#6366f1', lineHeight: 1 }}>1</div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Fixed</div>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-            {activeRole.fixedQty && (
-              <div style={{ background: 'rgba(255,255,255,0.85)', border: `1px solid #e2e8f0`, borderRadius: 10, padding: '8px 14px', textAlign: 'center' }}>
-                <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 700, marginBottom: 2 }}>Vehicles</div>
-                <div style={{ fontWeight: 800, fontSize: 22, color: '#6366f1', lineHeight: 1 }}>1</div>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>Fixed</div>
-              </div>
-            )}
-          </div>
-        </div>
+
+              {/* Second Row: Dedicated FST Controls */}
+              {activeRole.id === 'flying-squad' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', background: '#f8fafc', padding: '12px 18px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', background: '#fff', borderRadius: 8, padding: 4, border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <button
+                      onClick={() => setField('fstLevel', 'Block')}
+                      style={{
+                        padding: '6px 14px', borderRadius: 6, fontSize: 12, fontWeight: 700,
+                        background: form.fstLevel === 'Block' ? '#f59e0b' : 'transparent',
+                        color: form.fstLevel === 'Block' ? '#fff' : '#64748b',
+                        border: 'none', cursor: 'pointer',
+                        boxShadow: form.fstLevel === 'Block' ? '0 2px 6px rgba(245,158,11,0.25)' : 'none',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      Block-Level
+                    </button>
+                    <button
+                      onClick={() => setField('fstLevel', 'Zone')}
+                      style={{
+                        padding: '6px 14px', borderRadius: 6, fontSize: 12, fontWeight: 700,
+                        background: form.fstLevel === 'Zone' ? '#f59e0b' : 'transparent',
+                        color: form.fstLevel === 'Zone' ? '#fff' : '#64748b',
+                        border: 'none', cursor: 'pointer',
+                        boxShadow: form.fstLevel === 'Zone' ? '0 2px 6px rgba(245,158,11,0.25)' : 'none',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      Zone-Level
+                    </button>
+                  </div>
+                  {form.fstLevel === 'Zone' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: 1, height: 24, background: '#cbd5e1', margin: '0 4px' }} />
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginRight: 4 }}>Select Zone:</span>
+                      {['1', '2', '3', '4'].map(z => {
+                        const count = requirements.filter(r => r.roleId === activeRole.id && r.zoneNo === z).reduce((sum, r) => sum + parseInt(r.quantity || r.qty || 1, 10), 0);
+                        return (
+                          <div key={z} style={{ position: 'relative' }}>
+                            <button
+                              onClick={() => setField('zone', z)}
+                              style={{
+                                width: 34, height: 34, borderRadius: '50%',
+                                border: form.zone === z ? 'none' : '1px solid #cbd5e1',
+                                background: form.zone === z ? '#f59e0b' : '#fff',
+                                color: form.zone === z ? '#fff' : '#475569',
+                                fontWeight: 800, fontSize: 14, cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                boxShadow: form.zone === z ? '0 2px 6px rgba(245,158,11,0.3)' : 'none',
+                                transition: 'all 0.2s', outline: 'none'
+                              }}
+                            >
+                              {z}
+                            </button>
+                            {count > 0 && (
+                              <div style={{ position: 'absolute', top: -4, right: -4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #fff' }}>
+                                {count}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
         {/* Form Body */}
         <div style={{ padding: '24px' }}>
@@ -611,40 +625,70 @@ export default function OfficialVehicleRequirement() {
               </div>
             )}
 
-            {/* Quantity */}
-            {!activeRole.fixedQty && (
-              <div className="col-12 md:col-6 lg:col-4">
-                <FieldLabel icon="pi pi-car" text="No. of Vehicles Required" required />
-                <InputNumber value={form.quantity} onValueChange={(e) => setField('quantity', e.value)} min={1} max={50} showButtons buttonLayout="horizontal" decrementButtonClassName="p-button-secondary p-button-sm" incrementButtonClassName="p-button-secondary p-button-sm" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" inputStyle={{ width: 64, textAlign: 'center', fontWeight: 700 }} style={{ width: '100%' }} />
+            {/* Vehicle Selection */}
+            <div className="col-12">
+              {(form.vehicles || [{ type: form.vehicleType || null, subType: form.vehicleSubType || null }]).map((v, idx, arr) => (
+                <div key={idx} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', marginBottom: idx < arr.length - 1 ? 16 : 0 }}>
+                  <div style={{ flex: 1 }}>
+                    {idx === 0 && <FieldLabel icon="pi pi-truck" text="Vehicle Type" required />}
+                    <Dropdown value={v.type} options={VEHICLE_TYPES} onChange={(e) => {
+                      const currentVehicles = form.vehicles || [{ type: form.vehicleType || null, subType: form.vehicleSubType || null }];
+                      const newV = [...currentVehicles];
+                      newV[idx] = { ...newV[idx], type: e.value, subType: null };
+                      setField('vehicles', newV);
+                    }} placeholder="Type" className="w-full" style={dStyle} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    {idx === 0 && <FieldLabel icon="pi pi-tag" text="Vehicle Sub-Type" required />}
+                    <Dropdown value={v.subType} options={v.type ? VEHICLE_SUBTYPES[v.type] : []} onChange={(e) => {
+                      const currentVehicles = form.vehicles || [{ type: form.vehicleType || null, subType: form.vehicleSubType || null }];
+                      const newV = [...currentVehicles];
+                      newV[idx] = { ...newV[idx], subType: e.value };
+                      setField('vehicles', newV);
+                    }} placeholder={v.type ? 'Sub-Type' : 'Select type'} disabled={!v.type} className="w-full" style={dStyle} />
+                  </div>
+                  {!activeRole.fixedQty && (
+                    <Button
+                      icon={idx === arr.length - 1 ? "pi pi-plus" : "pi pi-trash"}
+                      onClick={(e) => { 
+                        e.preventDefault(); 
+                        const currentVehicles = form.vehicles || [{ type: form.vehicleType || null, subType: form.vehicleSubType || null }];
+                        if (idx === arr.length - 1) {
+                          setField('vehicles', [...currentVehicles, { type: null, subType: null }]);
+                        } else {
+                          setField('vehicles', currentVehicles.filter((_, i) => i !== idx));
+                        }
+                      }}
+                      style={{
+                        width: 42, height: 42, flexShrink: 0, borderRadius: 8,
+                        background: idx === arr.length - 1 ? '#6366f1' : '#fff',
+                        border: idx === arr.length - 1 ? 'none' : '1px solid #fee2e2',
+                        color: idx === arr.length - 1 ? '#fff' : '#ef4444',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        position: 'relative', boxShadow: idx === arr.length - 1 ? '0 2px 6px rgba(99,102,241,0.2)' : 'none'
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Dates */}
+            <div className="col-12">
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <FieldLabel icon="pi pi-calendar" text="From Date" required />
+                  <Calendar value={form.dateFrom} onChange={(e) => setField('dateFrom', e.value)} dateFormat="dd M yy" placeholder="Select" className="w-full" inputStyle={calStyle} showIcon />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <FieldLabel icon="pi pi-calendar-plus" text="To Date" required />
+                  <Calendar value={form.dateTo} onChange={(e) => setField('dateTo', e.value)} dateFormat="dd M yy" placeholder="Select" minDate={form.dateFrom || undefined} className="w-full" inputStyle={calStyle} showIcon />
+                </div>
               </div>
-            )}
-
-            {/* Vehicle Type */}
-            <div className="col-12 md:col-6 lg:col-4">
-              <FieldLabel icon="pi pi-truck" text="Vehicle Type" required />
-              <Dropdown value={form.vehicleType} options={VEHICLE_TYPES} onChange={(e) => setField('vehicleType', e.value)} placeholder="Select Vehicle Type" className="w-full" style={dStyle} />
-            </div>
-
-            {/* Vehicle Sub-Type */}
-            <div className="col-12 md:col-6 lg:col-4">
-              <FieldLabel icon="pi pi-tag" text="Vehicle Sub-Type" required />
-              <Dropdown value={form.vehicleSubType} options={form.vehicleType ? VEHICLE_SUBTYPES[form.vehicleType] : []} onChange={(e) => setField('vehicleSubType', e.value)} placeholder={form.vehicleType ? 'Select Sub-Type' : 'Select type first'} disabled={!form.vehicleType} className="w-full" style={dStyle} />
-            </div>
-
-            {/* From Date */}
-            <div className="col-12 md:col-6 lg:col-4">
-              <FieldLabel icon="pi pi-calendar" text="From Date" required />
-              <Calendar value={form.dateFrom} onChange={(e) => setField('dateFrom', e.value)} dateFormat="dd M yy" placeholder="Select From Date" className="w-full" inputStyle={calStyle} showIcon />
-            </div>
-
-            {/* To Date */}
-            <div className="col-12 md:col-6 lg:col-4">
-              <FieldLabel icon="pi pi-calendar-plus" text="To Date" required />
-              <Calendar value={form.dateTo} onChange={(e) => setField('dateTo', e.value)} dateFormat="dd M yy" placeholder="Select To Date" minDate={form.dateFrom || undefined} className="w-full" inputStyle={calStyle} showIcon />
             </div>
 
             {/* Departure Time */}
-            <div className="col-12 md:col-6 lg:col-4">
+            <div className="col-12">
               <FieldLabel icon="pi pi-clock" text="Departure Time" required />
               <Calendar
                 value={form.departureTime}
@@ -666,15 +710,16 @@ export default function OfficialVehicleRequirement() {
               <InputTextarea value={form.remarks} onChange={(e) => setField('remarks', e.target.value)} rows={2} placeholder="Optional: describe the purpose or special instructions..." className="w-full" style={{ borderRadius: 10, border: '1.5px solid #e2e8f0', resize: 'vertical', fontFamily: 'inherit', fontSize: 13, padding: '10px 14px' }} />
             </div>
           </div>
+        </div>
 
-          {/* CTA */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-            {editingId && (
-              <Button label="Cancel" icon="pi pi-times" className="p-button-outlined p-button-secondary p-button-sm" onClick={() => { setEditingId(null); setForms((p) => ({ ...p, [activeRoleId]: emptyForm() })); }} />
-            )}
-            <Button
-              label={editingId ? 'Update Requirement' : 'Add to Requirements'}
-              icon={editingId ? 'pi pi-check' : 'pi pi-plus'}
+        {/* CTA */}
+        <div style={{ padding: '20px 24px', background: '#fafbff', borderTop: `1px solid #e2e8f0`, display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+          {editingIds.length > 0 && (
+            <Button label="Cancel" icon="pi pi-times" className="p-button-outlined p-button-secondary p-button-sm" onClick={() => { setEditingIds([]); setForms((p) => ({ ...p, [activeRoleId]: emptyForm() })); }} />
+          )}
+          <Button
+            label={editingIds.length > 0 ? 'Update Requirement' : 'Add to Requirements'}
+            icon={editingIds.length > 0 ? 'pi pi-check' : 'pi pi-plus'}
               onClick={handleSave}
               style={{ background: `linear-gradient(135deg, #6366f1, #4f46e5)`, border: 'none', borderRadius: 10, padding: '10px 24px', fontWeight: 700, boxShadow: `0 4px 14px rgba(99,102,241,0.3)` }}
             />
@@ -682,8 +727,10 @@ export default function OfficialVehicleRequirement() {
         </div>
       </div>
 
-      {/* ── Requirements Summary ── */}
-      <div style={{ background: '#fff', borderRadius: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', border: '1px solid #f1f5f9', overflow: 'hidden' }}>
+      {/* ── RIGHT COLUMN: SUMMARY ── */}
+        <div style={{ flex: '1', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          {/* ── Requirements Summary ── */}
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', border: '1px solid #f1f5f9', overflow: 'hidden' }}>
         {(() => {
           const filteredReqs = requirements.filter(req => req.roleId === activeRole.id);
           const filteredDraftCount = filteredReqs.filter(r => r.status === 'Draft').length;
@@ -691,7 +738,7 @@ export default function OfficialVehicleRequirement() {
           return (
             <>
               {/* Header */}
-              <div style={{ padding: '18px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ flexShrink: 0, padding: '18px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <i className="pi pi-list-check" style={{ color: '#6366f1', fontSize: 20 }} />
                   <span style={{ fontWeight: 800, fontSize: 16, color: '#1e293b' }}>Requirements Summary</span>
@@ -727,7 +774,7 @@ export default function OfficialVehicleRequirement() {
                   <div style={{ fontSize: 13, color: '#94a3b8' }}>Fill the form above and click "Add to Requirements"</div>
                 </div>
               ) : (
-                <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, alignItems: 'start' }}>
+                <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16, flex: 1, overflowY: 'auto' }}>
                   {(() => {
                     const grouped = filteredReqs.reduce((acc, req) => {
                 let key = req.roleId;
@@ -753,7 +800,7 @@ export default function OfficialVehicleRequirement() {
                     reqs={reqs}
                     fmtDate={fmtDate}
                     fmtTime={fmtTime}
-                    onEditEntry={handleUpdateReq}
+                    onEditGroup={handleEditGroup}
                     onDelete={handleDelete}
                     sectorNo={reqs[0].roleId === 'sector-officer' ? reqs[0].sectorNo : null}
                     zoneNo={['sector-magistrate', 'flying-squad'].includes(reqs[0].roleId) ? reqs[0].zoneNo : null}
@@ -768,152 +815,19 @@ export default function OfficialVehicleRequirement() {
         })()}
       </div>
     </div>
-  );
-}
-
-// ─── Edit Modal ────────────────────────────────────────────────────────────────
-function EditModal({ req, onClose, onSave }) {
-  const [form, setForm] = useState({
-    quantity: req.quantity,
-    vehicleType: req.vehicleType,
-    vehicleSubType: req.vehicleSubType,
-    dateFrom: req.dateFrom,
-    dateTo: req.dateTo,
-    departureTime: req.departureTime,
-    remarks: req.remarks,
-  });
-
-  const setField = (field, value) => {
-    setForm(prev => {
-      const updated = { ...prev, [field]: value };
-      if (field === 'vehicleType') updated.vehicleSubType = null;
-      return updated;
-    });
-  };
-
-  return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '20px',
-    }} onClick={onClose}>
-      <div style={{
-        background: '#fff', borderRadius: 18, width: '100%', maxWidth: 560,
-        boxShadow: '0 24px 60px rgba(0,0,0,0.18)',
-        overflow: 'hidden', animation: 'modalIn 0.22s ease',
-      }} onClick={e => e.stopPropagation()}>
-        {/* Modal Header */}
-        <div style={{
-          padding: '18px 24px', borderBottom: '1px solid #f1f5f9',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'linear-gradient(120deg, #f8faff 0%, #fff 100%)',
-        }}>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: '#1e293b' }}>Edit Requirement</div>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{req.roleLabel} · {req.block}</div>
-          </div>
-          <button onClick={onClose} style={{
-            width: 30, height: 30, borderRadius: 8, border: '1px solid #e2e8f0',
-            background: '#f8fafc', cursor: 'pointer', display: 'flex',
-            alignItems: 'center', justifyContent: 'center', color: '#64748b',
-          }}>
-            <i className="pi pi-times" style={{ fontSize: 12 }} />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div style={{ padding: '20px 24px' }}>
-          <div className="grid">
-            {/* Quantity */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-car" text="No. of Vehicles" required />
-              <InputNumber value={form.quantity} onValueChange={e => setField('quantity', e.value)} min={1} max={50} showButtons buttonLayout="horizontal"
-                decrementButtonClassName="p-button-secondary p-button-sm" incrementButtonClassName="p-button-secondary p-button-sm"
-                incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus"
-                inputStyle={{ width: 64, textAlign: 'center', fontWeight: 700 }} style={{ width: '100%' }} />
-            </div>
-
-            {/* Vehicle Type */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-truck" text="Vehicle Type" required />
-              <Dropdown value={form.vehicleType} options={VEHICLE_TYPES} onChange={e => setField('vehicleType', e.value)}
-                placeholder="Select Vehicle Type" className="w-full" style={dStyle} />
-            </div>
-
-            {/* Vehicle Sub-Type */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-tag" text="Vehicle Sub-Type" required />
-              <Dropdown value={form.vehicleSubType} options={form.vehicleType ? VEHICLE_SUBTYPES[form.vehicleType] : []}
-                onChange={e => setField('vehicleSubType', e.value)}
-                placeholder={form.vehicleType ? 'Select Sub-Type' : 'Select type first'}
-                disabled={!form.vehicleType} className="w-full" style={dStyle} />
-            </div>
-
-            {/* From Date */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-calendar" text="From Date" required />
-              <Calendar value={form.dateFrom} onChange={e => setField('dateFrom', e.value)}
-                dateFormat="dd M yy" placeholder="Select From Date" className="w-full" inputStyle={calStyle} showIcon />
-            </div>
-
-            {/* To Date */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-calendar-plus" text="To Date" required />
-              <Calendar value={form.dateTo} onChange={e => setField('dateTo', e.value)}
-                dateFormat="dd M yy" placeholder="Select To Date" minDate={form.dateFrom || undefined}
-                className="w-full" inputStyle={calStyle} showIcon />
-            </div>
-
-            {/* Departure Time */}
-            <div className="col-12 md:col-6">
-              <FieldLabel icon="pi pi-clock" text="Departure Time" required />
-              <Calendar value={form.departureTime} onChange={e => setField('departureTime', e.value)}
-                timeOnly showTime hourFormat="12" placeholder="Select departure time"
-                className="w-full" inputStyle={calStyle} showIcon icon="pi pi-clock" />
-            </div>
-
-            {/* Remarks */}
-            <div className="col-12">
-              <FieldLabel icon="pi pi-align-left" text="Purpose / Remarks" />
-              <InputTextarea value={form.remarks} onChange={e => setField('remarks', e.target.value)}
-                rows={2} placeholder="Optional: describe the purpose or special instructions..."
-                className="w-full" style={{ borderRadius: 10, border: '1.5px solid #e2e8f0', resize: 'vertical', fontFamily: 'inherit', fontSize: 13, padding: '10px 14px' }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Modal Footer */}
-        <div style={{ padding: '14px 24px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end', gap: 10, background: '#fafbff' }}>
-          <Button label="Cancel" icon="pi pi-times" className="p-button-outlined p-button-secondary p-button-sm" onClick={onClose} />
-          <Button
-            label="Save Changes" icon="pi pi-check"
-            onClick={() => onSave({ ...req, ...form })}
-            style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', border: 'none', borderRadius: 10, padding: '9px 22px', fontWeight: 700 }}
-          />
-        </div>
-      </div>
+    </div>
     </div>
   );
 }
 
 // ─── Grouped Role Requirement Card ─────────────────────────────────────────────
-function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDelete, sectorNo, zoneNo }) {
+function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditGroup, onDelete, sectorNo, zoneNo }) {
   const role = ROLES.find(r => r.id === roleId) || reqs[0];
   const allSubmitted = reqs.every(r => r.status === 'Pending Requisition');
-  const [modalReq, setModalReq] = useState(null);
-
   const hasDraft = reqs.some(r => r.status === 'Draft');
 
   return (
     <>
-      {modalReq && (
-        <EditModal
-          req={modalReq}
-          onClose={() => setModalReq(null)}
-          onSave={(updated) => { onEditEntry(updated); setModalReq(null); }}
-        />
-      )}
       <div style={{
         borderRadius: 14,
         border: `1.5px solid ${allSubmitted ? 'rgba(16,185,129,0.25)' : '#e2e8f0'}`,
@@ -954,8 +868,6 @@ function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDe
 
           {/* Right side header controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            {/* Draft badge removed as per request */}
-            {/* Qty chip */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 4,
               background: `#eef2ff`, border: `1px solid #e0e7ff`,
@@ -969,7 +881,7 @@ function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDe
             {/* Edit button */}
             {hasDraft && (
               <button
-                onClick={() => setModalReq(reqs.find(r => r.status === 'Draft') || reqs[0])}
+                onClick={() => onEditGroup(reqs.filter(r => r.status === 'Draft'))}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 4,
                   padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
@@ -986,7 +898,7 @@ function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDe
           </div>
         </div>
 
-        {/* Card Body - scrollable list of requirements */}
+        {/* Card Body - full width horizontal rows */}
         <div
           className="card-scroll"
           style={{
@@ -995,8 +907,6 @@ function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDe
             flexDirection: 'column',
             gap: 6,
             flex: 1,
-            maxHeight: '280px',
-            overflowY: 'auto'
           }}
         >
           {reqs.map((req) => {
@@ -1012,35 +922,38 @@ function RoleRequirementCard({ roleId, reqs, fmtDate, fmtTime, onEditEntry, onDe
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 6,
+                  gap: 16,
                 }}
               >
-                {/* Left: Vehicle info */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700, fontSize: 11, color: '#334155' }}>{req.vehicleType}</span>
-                    <span style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>({req.vehicleSubType})</span>
+                {/* Left: Vehicle info stretched */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 24, minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: '140px' }}>
+                    <span style={{ fontWeight: 800, fontSize: 13, color: '#334155' }}>{req.vehicleType}</span>
+                    <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>({req.vehicleSubType})</span>
                   </div>
-                  <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 500 }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <i className="pi pi-calendar" style={{ fontSize: 10 }} />
                     {fmtDate(req.dateFrom)} → {fmtDate(req.dateTo)}
-                    <span style={{ margin: '0 3px', color: '#cbd5e1' }}>·</span>
+                    <span style={{ color: '#cbd5e1' }}>|</span>
+                    <i className="pi pi-clock" style={{ fontSize: 10 }} />
                     {fmtTime(req.departureTime)}
                   </div>
                   {req.remarks && (
                     <div
-                      style={{ fontSize: 10, color: '#64748b', fontStyle: 'italic', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '140px' }}
+                      style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', flex: 1, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}
                       title={req.remarks}
                     >
-                      💬 {req.remarks}
+                      <i className="pi pi-comment" style={{ fontSize: 10, marginRight: 4 }} />
+                      {req.remarks}
                     </div>
                   )}
                 </div>
 
                 {/* Right: Qty + status + delete */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '2px 6px', minWidth: 30 }}>
-                    <span style={{ fontSize: 8, color: '#94a3b8', fontWeight: 700, lineHeight: 1 }}>QTY</span>
-                    <span style={{ fontWeight: 900, fontSize: 13, color: role.color, lineHeight: 1.1 }}>{req.quantity}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '2px 8px', minWidth: 30 }}>
+                    <span style={{ fontSize: 9, color: '#94a3b8', fontWeight: 800 }}>QTY</span>
+                    <span style={{ fontWeight: 900, fontSize: 13, color: role.color }}>{req.quantity}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <ActionBtn icon="pi pi-trash" tip="Delete" color="#ef4444" onClick={() => onDelete(req.id)} />

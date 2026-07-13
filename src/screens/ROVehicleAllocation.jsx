@@ -10,18 +10,18 @@ const RO_VK    = 'Govt. Excellence College, Sarangpur';
 
 // ─── Acquired vehicle pool ────────────────────────────────────────────────────
 const VEHICLE_POOL = [
-  { regNo: 'MP09-CA-1001', type: 'SUV',     subType: 'Fortuner',        ownership: 'Govt',    driver: 'Ramesh Yadav',    contact: '94250-11001' },
-  { regNo: 'MP09-CA-1002', type: 'SUV',     subType: 'Scorpio',         ownership: 'Private', driver: 'Suresh Patel',    contact: '94250-11002' },
-  { regNo: 'MP09-CA-1003', type: 'Jeep',    subType: 'Mahindra Jeep',   ownership: 'Govt',    driver: 'Mohan Singh',     contact: '94250-11003' },
-  { regNo: 'MP09-CA-1004', type: 'Jeep',    subType: 'Tata Safari',     ownership: 'Private', driver: 'Dinesh Kumar',    contact: '94250-11004' },
-  { regNo: 'MP09-CA-1005', type: 'Sedan',   subType: 'Dzire',           ownership: 'Govt',    driver: 'Ankit Sharma',    contact: '94250-11005' },
-  { regNo: 'MP09-CA-1006', type: 'Sedan',   subType: 'Honda City',      ownership: 'Private', driver: 'Vikram Tiwari',   contact: '94250-11006' },
-  { regNo: 'MP09-CA-1007', type: 'Bus',     subType: 'TATA Bus',        ownership: 'Govt',    driver: 'Prakash Verma',   contact: '94250-11007' },
-  { regNo: 'MP09-CA-1008', type: 'Minibus', subType: 'Force Traveller', ownership: 'Private', driver: 'Gopal Das',       contact: '94250-11008' },
-  { regNo: 'MP09-CA-1009', type: 'Minibus', subType: 'Tempo Traveller', ownership: 'Private', driver: 'Rajendra Nath',   contact: '94250-11009' },
-  { regNo: 'MP09-CA-1010', type: 'Bolero',  subType: 'Bolero Plus',     ownership: 'Govt',    driver: 'Santosh Mishra',  contact: '94250-11010' },
-  { regNo: 'MP09-CA-1011', type: 'SUV',     subType: 'Thar',            ownership: 'Private', driver: 'Hemant Dubey',    contact: '94250-11011' },
-  { regNo: 'MP09-CA-1012', type: 'Bolero',  subType: 'Bolero Neo',      ownership: 'Govt',    driver: 'Kailash Chouhan', contact: '94250-11012' },
+  { regNo: 'MP09-CA-1001', type: 'SUV',     subType: 'Fortuner',        ownership: 'Govt',    driver: 'Ramesh Yadav',    contact: '94250-11001', ownerName: 'PWD (Public Works Dept)', ownerContact: '+91 75527 68212' },
+  { regNo: 'MP09-CA-1002', type: 'SUV',     subType: 'Scorpio',         ownership: 'Private', driver: 'Suresh Patel',    contact: '94250-11002', ownerName: 'Suresh Travels', ownerContact: '+91 98260 12345' },
+  { regNo: 'MP09-CA-1003', type: 'Jeep',    subType: 'Mahindra Jeep',   ownership: 'Govt',    driver: 'Mohan Singh',     contact: '94250-11003', ownerName: 'Forest Dept (Sarangpur)', ownerContact: '+91 75527 11000' },
+  { regNo: 'MP09-CA-1004', type: 'Jeep',    subType: 'Tata Safari',     ownership: 'Private', driver: 'Dinesh Kumar',    contact: '94250-11004', ownerName: 'Dinesh Kumar (Self)', ownerContact: '+91 99933 44555' },
+  { regNo: 'MP09-CA-1005', type: 'Sedan',   subType: 'Dzire',           ownership: 'Govt',    driver: 'Ankit Sharma',    contact: '94250-11005', ownerName: 'Tehsil Office', ownerContact: '+91 75527 99888' },
+  { regNo: 'MP09-CA-1006', type: 'Sedan',   subType: 'Honda City',      ownership: 'Private', driver: 'Vikram Tiwari',   contact: '94250-11006', ownerName: 'Vikram Tiwari (Self)', ownerContact: '+91 88899 77666' },
+  { regNo: 'MP09-CA-1007', type: 'Bus',     subType: 'TATA Bus',        ownership: 'Govt',    driver: 'Prakash Verma',   contact: '94250-11007', ownerName: 'MPSRTC (Rajgarh)', ownerContact: '+91 75527 55444' },
+  { regNo: 'MP09-CA-1008', type: 'Minibus', subType: 'Force Traveller', ownership: 'Private', driver: 'Gopal Das',       contact: '94250-11008', ownerName: 'Das Tours & Travels', ownerContact: '+91 94250 11223' },
+  { regNo: 'MP09-CA-1009', type: 'Minibus', subType: 'Tempo Traveller', ownership: 'Private', driver: 'Rajendra Nath',   contact: '94250-11009', ownerName: 'Nath Logistics', ownerContact: '+91 98260 99887' },
+  { regNo: 'MP09-CA-1010', type: 'Bolero',  subType: 'Bolero Plus',     ownership: 'Govt',    driver: 'Santosh Mishra',  contact: '94250-11010', ownerName: 'Water Resources Dept', ownerContact: '+91 75527 33221' },
+  { regNo: 'MP09-CA-1011', type: 'SUV',     subType: 'Thar',            ownership: 'Private', driver: 'Hemant Dubey',    contact: '94250-11011', ownerName: 'Hemant Dubey (Self)', ownerContact: '+91 99988 77766' },
+  { regNo: 'MP09-CA-1012', type: 'Bolero',  subType: 'Bolero Neo',      ownership: 'Govt',    driver: 'Kailash Chouhan', contact: '94250-11012', ownerName: 'Zila Panchayat', ownerContact: '+91 75527 44556' },
 ];
 
 // ─── Role definitions ─────────────────────────────────────────────────────────
@@ -34,22 +34,37 @@ const ROLES = [
   { id: 'flying-squad',      shortLabel: 'FST', label: 'Flying Squad',            icon: 'pi pi-bolt',           color: '#f59e0b', bg: 'rgba(245,158,11,0.09)',  border: 'rgba(245,158,11,0.3)'  },
   { id: 'master-trainers',   shortLabel: 'MT',  label: 'Master Trainers',         icon: 'pi pi-graduation-cap', color: '#0ea5e9', bg: 'rgba(14,165,233,0.09)',  border: 'rgba(14,165,233,0.3)'  },
   { id: 'video-surveillance',shortLabel: 'VST', label: 'Video Surveillance',      icon: 'pi pi-video',          color: '#f43f5e', bg: 'rgba(244,63,94,0.09)',   border: 'rgba(244,63,94,0.3)'   },
-  { id: 'polling-party',     shortLabel: 'PP',  label: 'Polling Party',           icon: 'pi pi-map',            color: '#7c3aed', bg: 'rgba(124,58,237,0.09)',  border: 'rgba(124,58,237,0.3)'  },
+  { id: 'polling-party',     shortLabel: 'PP',  label: 'Polling Party',           icon: 'pi pi-map',            color: '#6366f1', bg: 'rgba(99,102,241,0.09)',  border: 'rgba(99,102,241,0.3)'  },
 ];
 
 // ─── Mock route planning data (routes per sector, from the Route Planning page) ─
 // Each entry represents one route created by the RO in route planning.
 // In a real app this would come from the route planning store.
 const ROUTE_PLANNING_DATA = [
-  { routeNo: 'R-1-01', sectorNo: '1', booths: ['101', '102', '103'], departureTime: '06:00 AM' },
-  { routeNo: 'R-1-02', sectorNo: '1', booths: ['104', '105'],        departureTime: '06:30 AM' },
-  { routeNo: 'R-2-01', sectorNo: '2', booths: ['201', '202', '203'], departureTime: '06:00 AM' },
-  { routeNo: 'R-2-02', sectorNo: '2', booths: ['204', '205'],        departureTime: '06:30 AM' },
-  { routeNo: 'R-2-03', sectorNo: '2', booths: ['206'],               departureTime: '07:00 AM' },
-  { routeNo: 'R-3-01', sectorNo: '3', booths: ['301', '302', '303'], departureTime: '06:00 AM' },
-  { routeNo: 'R-3-02', sectorNo: '3', booths: ['304', '305'],        departureTime: '06:30 AM' },
-  { routeNo: 'R-4-01', sectorNo: '4', booths: ['401', '402'],        departureTime: '06:00 AM' },
-  { routeNo: 'R-4-02', sectorNo: '4', booths: ['403', '404', '405'], departureTime: '06:30 AM' },
+  { 
+    routeNo: 'R-1-01', sectorNo: '1', booths: ['101', '102', '103'], departureTime: '06:00 AM', vehicleCount: 2,
+    timeline: [
+      { type: 'booth', boothNo: '101', village: 'Barkhera',  location: 'Govt. Primary School Room 1',   distanceKm: 5,  arrivalTime: '06:25 AM' },
+      { type: 'checkpoint', name: 'Checkpost NH-12', distanceKm: 7 },
+      { type: 'booth', boothNo: '102', village: 'Khajuri',   location: 'Anganwadi Kendra Center',        distanceKm: 10, arrivalTime: '06:55 AM' },
+      { type: 'booth', boothNo: '103', village: 'Misrod',    location: 'Community Center East Wing',     distanceKm: 14, arrivalTime: '07:20 AM' },
+      { type: 'checkpoint', name: 'Sarangpur Toll Naka', distanceKm: 16 }
+    ]
+  },
+  { 
+    routeNo: 'R-1-02', sectorNo: '1', booths: ['104', '105'], departureTime: '06:30 AM', vehicleCount: 1,
+    timeline: [
+      { type: 'booth', boothNo: '104', village: 'Ratibad',    location: 'Govt. Middle School Room 2', distanceKm: 8,  arrivalTime: '07:00 AM' },
+      { type: 'booth', boothNo: '105', village: 'Govindpura', location: 'Govt. High School Hall',     distanceKm: 13, arrivalTime: '07:30 AM' }
+    ]
+  },
+  { routeNo: 'R-2-01', sectorNo: '2', booths: ['201', '202', '203'], departureTime: '06:00 AM', vehicleCount: 2, timeline: [] },
+  { routeNo: 'R-2-02', sectorNo: '2', booths: ['204', '205'],        departureTime: '06:30 AM', vehicleCount: 1, timeline: [] },
+  { routeNo: 'R-2-03', sectorNo: '2', booths: ['206'],               departureTime: '07:00 AM', vehicleCount: 1, timeline: [] },
+  { routeNo: 'R-3-01', sectorNo: '3', booths: ['301', '302', '303'], departureTime: '06:00 AM', vehicleCount: 2, timeline: [] },
+  { routeNo: 'R-3-02', sectorNo: '3', booths: ['304', '305'],        departureTime: '06:30 AM', vehicleCount: 1, timeline: [] },
+  { routeNo: 'R-4-01', sectorNo: '4', booths: ['401', '402'],        departureTime: '06:00 AM', vehicleCount: 1, timeline: [] },
+  { routeNo: 'R-4-02', sectorNo: '4', booths: ['403', '404', '405'], departureTime: '06:30 AM', vehicleCount: 2, timeline: [] },
 ];
 
 const ROLE_META = Object.fromEntries(ROLES.map(r => [r.id, r]));
@@ -190,44 +205,68 @@ export default function ROVehicleAllocation() {
 
 
 
+  const getExistingSlots = (prev, reqId) => prev[reqId] || [{ slotIndex: 0, regNo: '', confirmed: false }];
+
   const updateSlot = (reqId, slotIdx, field, value) => {
     setSlots(prev => ({
       ...prev,
-      [reqId]: prev[reqId].map(s => s.slotIndex === slotIdx ? { ...s, [field]: value, confirmed: false } : s),
+      [reqId]: getExistingSlots(prev, reqId).map(s => s.slotIndex === slotIdx ? { ...s, [field]: value, confirmed: false } : s),
     }));
   };
 
   const handleRegNoSelect = (reqId, slotIdx, regNo) => {
-    const vehicle = VEHICLE_POOL.find(v => v.regNo === regNo);
     setSlots(prev => ({
       ...prev,
-      [reqId]: prev[reqId].map(s =>
+      [reqId]: getExistingSlots(prev, reqId).map(s =>
         s.slotIndex === slotIdx
-          ? { ...s, regNo, driverName: vehicle?.driver || '', driverContact: vehicle?.contact || '', confirmed: false }
+          ? { ...s, regNo, confirmed: false }
           : s
       ),
     }));
   };
 
+  // Confirm ALL slots for a requirement at once (single button for polling-party)
+  const handleConfirmAll = (reqId, cardSlots) => {
+    const unassigned = cardSlots.filter(s => !s.regNo);
+    if (unassigned.length > 0) {
+      toast.current.show({ severity: 'warn', summary: 'Missing Vehicle', detail: `Please select a registration number for all ${cardSlots.length} vehicle${cardSlots.length > 1 ? 's' : ''}.`, life: 2500 });
+      return;
+    }
+    const updatedSlots = cardSlots.map(s => ({ ...s, confirmed: true }));
+    setSlots(prev => ({ ...prev, [reqId]: updatedSlots }));
+    toast.current.show({ severity: 'success', summary: 'All Vehicles Confirmed', detail: `${updatedSlots.length} vehicle${updatedSlots.length > 1 ? 's' : ''} allocated successfully.`, life: 2500 });
+    setRequirements(prev => prev.map(r => r.id === reqId ? { ...r, status: 'Allocated' } : r));
+  };
+
+  // Confirm a single slot (for non-polling-party roles)
   const handleConfirmSlot = (reqId, slotIdx) => {
-    const slot = slots[reqId]?.[slotIdx];
+    const existingSlots = slots[reqId] || [{ slotIndex: 0, regNo: '', confirmed: false }];
+    const slot = existingSlots.find(s => s.slotIndex === slotIdx);
     if (!slot?.regNo) {
       toast.current.show({ severity: 'warn', summary: 'Missing Vehicle', detail: 'Please select a registration number first.', life: 2500 });
       return;
     }
-    const updatedSlots = slots[reqId].map(s => s.slotIndex === slotIdx ? { ...s, confirmed: true } : s);
+    const updatedSlots = existingSlots.map(s => s.slotIndex === slotIdx ? { ...s, confirmed: true } : s);
     setSlots(prev => ({ ...prev, [reqId]: updatedSlots }));
     toast.current.show({ severity: 'success', summary: 'Vehicle Confirmed', detail: `${slot.regNo} allocated successfully.`, life: 2000 });
     if (updatedSlots.every(s => s.confirmed)) {
       setRequirements(prev => prev.map(r => r.id === reqId ? { ...r, status: 'Allocated' } : r));
-      toast.current.show({ severity: 'success', summary: 'Fully Allocated', detail: 'All vehicles assigned.', life: 3000 });
     }
   };
 
   const handleEditSlot = (reqId, slotIdx) => {
     setSlots(prev => ({
       ...prev,
-      [reqId]: prev[reqId].map(s => s.slotIndex === slotIdx ? { ...s, confirmed: false } : s),
+      [reqId]: getExistingSlots(prev, reqId).map(s => s.slotIndex === slotIdx ? { ...s, confirmed: false } : s),
+    }));
+    setRequirements(prev => prev.map(r => r.id === reqId && r.status === 'Allocated' ? { ...r, status: 'Requisitioned' } : r));
+  };
+
+  // Reset all slots for a requirement (un-allocate everything)
+  const handleEditAll = (reqId) => {
+    setSlots(prev => ({
+      ...prev,
+      [reqId]: getExistingSlots(prev, reqId).map(s => ({ ...s, confirmed: false })),
     }));
     setRequirements(prev => prev.map(r => r.id === reqId && r.status === 'Allocated' ? { ...r, status: 'Requisitioned' } : r));
   };
@@ -236,7 +275,7 @@ export default function ROVehicleAllocation() {
     const usedInReq = (slots[reqId] || []).filter(s => s.slotIndex !== slotIdx && s.regNo).map(s => s.regNo);
     return VEHICLE_POOL
       .filter(v => v.type === vehicleType && !usedInReq.includes(v.regNo))
-      .map(v => ({ label: `${v.regNo}  ·  ${v.subType}  ·  ${v.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'}`, value: v.regNo }));
+      .map(v => ({ label: v.regNo, value: v.regNo }));
   };
 
   return (
@@ -247,7 +286,7 @@ export default function ROVehicleAllocation() {
       <div className="flex align-items-center justify-content-between mb-4">
         <div>
           <h2 className="m-0 font-bold text-3xl" style={{
-            background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+            background: 'linear-gradient(135deg, #6366f1 0%, #6366f1 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
           }}>
             RO Vehicle Allocation
@@ -496,18 +535,18 @@ export default function ROVehicleAllocation() {
                       style={{
                         width: 32, height: 32, borderRadius: '50%',
                         border: activePollingSector === sec ? 'none' : '1px solid #cbd5e1',
-                        background: activePollingSector === sec ? '#7c3aed' : '#fff',
+                        background: activePollingSector === sec ? '#6366f1' : '#fff',
                         color: activePollingSector === sec ? '#fff' : '#475569',
                         fontWeight: 800, fontSize: 13, cursor: 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        boxShadow: activePollingSector === sec ? '0 2px 6px rgba(124,58,237,0.35)' : 'none',
+                        boxShadow: activePollingSector === sec ? '0 2px 6px rgba(99,102,241,0.35)' : 'none',
                         transition: 'all 0.2s', outline: 'none'
                       }}
                     >
                       {sec}
                     </button>
                     {routeCount > 0 && (
-                      <div style={{ position: 'absolute', top: -4, right: -4, background: '#7c3aed', color: '#fff', fontSize: 8, fontWeight: 800, minWidth: 14, height: 14, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', border: '1.5px solid #fff' }}>
+                      <div style={{ position: 'absolute', top: -4, right: -4, background: '#6366f1', color: '#fff', fontSize: 8, fontWeight: 800, minWidth: 14, height: 14, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', border: '1.5px solid #fff' }}>
                         {routeCount}
                       </div>
                     )}
@@ -530,14 +569,386 @@ export default function ROVehicleAllocation() {
           <div style={{ fontSize: 12, color: '#94a3b8' }}>Add vehicle requirements from the "Add vehicle requirements" page.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: activeRole.id === 'polling-party' ? 'repeat(auto-fill, minmax(340px, 1fr))' : 'repeat(4, 1fr)', gap: 20, alignItems: 'start' }}>
           {roleReqs.flatMap(req => {
-            // For polling-party, slots are lazily seeded (1 vehicle per route)
-            const reqSlots = slots[req.id] || (
-              req.roleId === 'polling-party'
-                ? [{ slotIndex: 0, regNo: '', driverName: '', driverContact: '', confirmed: false }]
-                : []
-            );
+            // ── Polling Party: one card per ROUTE (may have multiple vehicle slots) ──
+            if (req.roleId === 'polling-party' && req.routeNo) {
+              const routeData = ROUTE_PLANNING_DATA.find(r => r.routeNo === req.routeNo);
+              const vehicleCount = routeData?.vehicleCount || req.qty || 1;
+              const timeline = routeData?.timeline || [];
+              const lastBoothDist = [...timeline].reverse().find(t => t.type === 'booth')?.distanceKm;
+              const totalRoundTrip = lastBoothDist ? lastBoothDist * 2 : null;
+
+              // Derive a short route display number (e.g. "R-1-01" → "1", "R-1-02" → "2")
+              const routeDisplayNum = (() => {
+                const parts = req.routeNo.split('-');
+                return parts[parts.length - 1].replace(/^0+/, '') || parts[parts.length - 1];
+              })();
+
+              // Build/extend slots for all required vehicles
+              const existingSlots = slots[req.id] || [];
+              const cardSlots = Array.from({ length: vehicleCount }, (_, i) =>
+                existingSlots.find(s => s.slotIndex === i) || { slotIndex: i, regNo: '', confirmed: false }
+              );
+              const allConfirmed = cardSlots.every(s => s.confirmed);
+              const anyConfirmed = cardSlots.some(s => s.confirmed);
+
+              return [(
+                <div key={req.id} style={{
+                  borderRadius: 16,
+                  border: `1.5px solid ${allConfirmed ? 'rgba(16,185,129,0.3)' : '#e8e8f0'}`,
+                  background: '#fff',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+                }}>
+                  {/* Accent stripe */}
+                  <div style={{ height: 3, background: allConfirmed ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#6366f1,#818cf8)' }} />
+
+                  {/* ── Card Header ── */}
+                  <div style={{ padding: '14px 18px 12px', borderBottom: '1px solid #f1f5f9' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {/* Circular route number badge */}
+                        <div style={{
+                          width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+                          background: allConfirmed ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#6366f1,#4f46e5)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          boxShadow: allConfirmed ? '0 4px 12px rgba(16,185,129,0.35)' : '0 4px 12px rgba(99,102,241,0.35)',
+                        }}>
+                          <span style={{ color: '#fff', fontWeight: 900, fontSize: 18, lineHeight: 1 }}>{routeDisplayNum}</span>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            Route {routeDisplayNum}
+                            {allConfirmed && (
+                              <span style={{ background: '#dcfce7', color: '#16a34a', fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 99, border: '1px solid #bbf7d0' }}>
+                                ✓ Allocated
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 500, marginTop: 2 }}>
+                            {req.vehicleType}{req.vehicleSubType ? ` · ${req.vehicleSubType}` : ''} &nbsp;·&nbsp;
+                            <span style={{ color: '#6366f1', fontWeight: 700 }}>{vehicleCount} vehicle{vehicleCount > 1 ? 's' : ''}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 500 }}>{req.dateFrom} → {req.dateTo}</div>
+                      </div>
+                    </div>
+
+                    {/* Info pills row */}
+                    <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                      <InfoPill icon="pi pi-clock" text={`Dep: ${req.departureTime}`} color="#6366f1" />
+                      <InfoPill icon="pi pi-map" text={`${routeData?.booths?.length || '—'} Booths`} />
+                      {totalRoundTrip && <InfoPill icon="pi pi-arrows-h" text={`~${totalRoundTrip} km round trip`} color="#0ea5e9" />}
+                    </div>
+                  </div>
+
+                  {/* ── Vehicle Allocation Slots ── */}
+                  <div style={{ padding: '14px 18px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {cardSlots.map((slot, si) => {
+                      const availableVehicles = getAvailableVehicles(req.id, slot.slotIndex, req.vehicleType);
+                      const poolVehicle = slot.regNo ? VEHICLE_POOL.find(v => v.regNo === slot.regNo) : null;
+                      const isSlotConfirmed = slot.confirmed;
+
+                      return (
+                        <div key={si} style={{
+                          borderRadius: 10,
+                          border: isSlotConfirmed ? '1px solid rgba(16,185,129,0.35)' : '1px solid #e0e7ff',
+                          background: isSlotConfirmed ? '#f0fdf4' : '#f9f8ff',
+                          overflow: 'hidden',
+                        }}>
+                          {/* Slot header */}
+                          <div style={{
+                            padding: '7px 12px',
+                            borderBottom: isSlotConfirmed ? '1px solid rgba(16,185,129,0.15)' : '1px solid #eef2ff',
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <div style={{
+                                width: 20, height: 20, borderRadius: 6,
+                                background: isSlotConfirmed ? '#10b981' : '#6366f1',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              }}>
+                                <i className={isSlotConfirmed ? 'pi pi-check' : 'pi pi-car'} style={{ color: '#fff', fontSize: 9 }} />
+                              </div>
+                              <span style={{ fontSize: 10, fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                Vehicle {si + 1}
+                              </span>
+                              {/* Vehicle type / subtype chip next to label */}
+                              <span style={{ fontSize: 9, color: '#6366f1', fontWeight: 700, background: '#e0e7ff', padding: '1px 6px', borderRadius: 4 }}>
+                                {req.vehicleType}{req.vehicleSubType ? ` · ${req.vehicleSubType}` : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Slot body */}
+                          <div style={{ padding: '10px 12px' }}>
+                            {/* Registration Dropdown */}
+                            <div style={{ marginBottom: isSlotConfirmed ? 0 : 10 }}>
+                              <SlotLabel text="Registration No." />
+                              {isSlotConfirmed ? (
+                                <div style={{ fontWeight: 800, fontSize: 13, color: '#1e293b' }}>{slot.regNo}</div>
+                              ) : (
+                                <Dropdown
+                                  value={slot.regNo || null}
+                                  options={availableVehicles}
+                                  onChange={e => handleRegNoSelect(req.id, slot.slotIndex, e.value)}
+                                  placeholder="Select from pool"
+                                  className="w-full p-inputtext-sm"
+                                  style={{ borderRadius: 8, border: '1.5px solid #e0e7ff', fontFamily: 'inherit', fontSize: 11 }}
+                                  showClear={!!slot.regNo}
+                                  filter
+                                />
+                              )}
+                            </div>
+
+                            {/* Vehicle details — appears after reg is selected */}
+                            {poolVehicle && (
+                              <div style={{
+                                marginTop: 8,
+                                background: isSlotConfirmed ? '#fff' : '#eef2ff',
+                                border: `1px solid ${isSlotConfirmed ? 'rgba(16,185,129,0.2)' : '#e0e7ff'}`,
+                                borderRadius: 8,
+                                overflow: 'hidden',
+                              }}>
+                                {/* Sub-type + ownership + dept row */}
+                                <div style={{ padding: '8px 10px', borderBottom: '1px solid #eef2ff', display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
+                                  <InfoPill icon="pi pi-tag" text={poolVehicle.subType} />
+                                  <InfoPill icon="pi pi-building" text={poolVehicle.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'} />
+                                </div>
+
+                                {/* Owner details */}
+                                <div style={{ padding: '8px 10px', borderBottom: poolVehicle.ownerName ? '1px solid #eef2ff' : 'none' }}>
+                                  <div style={{ fontSize: 9, fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Owner Details</div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                                    <i className="pi pi-user" style={{ color: '#6366f1', fontSize: 11 }} />
+                                    <span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>{poolVehicle.ownerName || '—'}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                                    <i className="pi pi-phone" style={{ color: '#6366f1', fontSize: 11 }} />
+                                    <span style={{ fontSize: 12, color: '#475569' }}>{poolVehicle.ownerContact || '—'}</span>
+                                  </div>
+                                </div>
+
+                                {/* Document buttons */}
+                                <div style={{ padding: '8px 10px', display: 'flex', gap: 6 }}>
+                                  <button
+                                    onClick={() => toast.current.show({ severity: 'info', summary: 'Fitness Certificate', detail: `Viewing certificate for ${slot.regNo}`, life: 2000 })}
+                                    style={{
+                                      flex: 1, padding: '5px 8px', borderRadius: 6, cursor: 'pointer', outline: 'none',
+                                      border: '1px solid #c7d2fe', background: '#eef2ff',
+                                      color: '#6366f1', fontWeight: 700, fontSize: 10,
+                                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                                    }}
+                                  >
+                                    <i className="pi pi-file-check" style={{ fontSize: 10 }} />
+                                    Fitness Certificate
+                                  </button>
+                                  <button
+                                    onClick={() => toast.current.show({ severity: 'info', summary: 'Vehicle Insurance', detail: `Viewing insurance for ${slot.regNo}`, life: 2000 })}
+                                    style={{
+                                      flex: 1, padding: '5px 8px', borderRadius: 6, cursor: 'pointer', outline: 'none',
+                                      border: '1px solid #bae6fd', background: '#f0f9ff',
+                                      color: '#0284c7', fontWeight: 700, fontSize: 10,
+                                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                                    }}
+                                  >
+                                    <i className="pi pi-shield" style={{ fontSize: 10 }} />
+                                    Vehicle Insurance
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* ── Single Confirm All / Edit All button ── */}
+                  <div style={{ padding: '12px 18px 16px' }}>
+                    {allConfirmed ? (
+                      <button
+                        onClick={() => handleEditAll(req.id)}
+                        style={{
+                          width: '100%', padding: '9px', borderRadius: 8, border: '1px solid #d1fae5',
+                          background: '#fff', color: '#059669', fontWeight: 700, fontSize: 11, cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, outline: 'none',
+                        }}
+                      >
+                        <i className="pi pi-pencil" style={{ fontSize: 11 }} />
+                        Edit Allocation
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleConfirmAll(req.id, cardSlots)}
+                        style={{
+                          width: '100%', padding: '9px', borderRadius: 8, border: 'none',
+                          background: 'linear-gradient(135deg,#6366f1,#4f46e5)',
+                          color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                          boxShadow: '0 3px 12px rgba(99,102,241,0.35)', outline: 'none',
+                        }}
+                      >
+                        <i className="pi pi-check-circle" style={{ fontSize: 12 }} />
+                        Confirm & Allocate{vehicleCount > 1 ? ` All ${vehicleCount} Vehicles` : ' Vehicle'}
+                      </button>
+                    )}
+                  </div>
+
+                  {timeline.length > 0 && (
+                    <div style={{ borderTop: '1px solid #e0e7ff', background: 'linear-gradient(180deg, #fafafe 0%, #f7f6ff 100%)', padding: '14px 16px 16px' }}>
+                      {/* Header */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <div style={{ width: 16, height: 16, borderRadius: 5, background: 'linear-gradient(135deg,#6366f1,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <i className="pi pi-map" style={{ color: '#fff', fontSize: 8 }} />
+                          </div>
+                          <span style={{ fontSize: 10, fontWeight: 800, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                            Route Sequence
+                          </span>
+                        </div>
+                        {totalRoundTrip && (
+                          <span style={{ fontSize: 10, fontWeight: 700, color: '#0284c7', background: '#e0f2fe', padding: '2px 9px', borderRadius: 99, border: '1px solid #bae6fd' }}>
+                            ↔ ~{totalRoundTrip} km round trip
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Column headers */}
+                      <div style={{ display: 'flex', alignItems: 'center', paddingBottom: 6, marginBottom: 4, borderBottom: '1px solid #e0e7ff' }}>
+                        <div style={{ width: 28, flexShrink: 0 }} />
+                        <div style={{ flex: 1, fontSize: 8, fontWeight: 800, color: '#818cf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Station / Waypoint</div>
+                        <div style={{ width: 48, textAlign: 'center', fontSize: 8, fontWeight: 800, color: '#818cf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Dist</div>
+                        <div style={{ width: 54, textAlign: 'center', fontSize: 8, fontWeight: 800, color: '#818cf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Arrival</div>
+                      </div>
+
+                      {/* Timeline rows — all stops including start */}
+                      <div style={{ position: 'relative' }}>
+                        {/* Vertical connector line — sits behind all rows */}
+                        <div style={{
+                          position: 'absolute',
+                          left: 13,
+                          top: 10,
+                          bottom: 10,
+                          width: 2,
+                          background: 'linear-gradient(180deg, #ef4444 0%, #60a5fa 40%, #10b981 100%)',
+                          borderRadius: 2,
+                          opacity: 0.25,
+                        }} />
+
+                        {/* START row */}
+                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10, position: 'relative' }}>
+                          {/* Dot column — fixed 28px, dot is centered at 14px from left */}
+                          <div style={{ width: 28, flexShrink: 0, display: 'flex', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
+                            <div style={{
+                              width: 12, height: 12, borderRadius: '50%',
+                              background: '#ef4444',
+                              border: '2.5px solid #fff',
+                              boxShadow: '0 0 0 2px rgba(239,68,68,0.3), 0 2px 6px rgba(239,68,68,0.3)',
+                            }} />
+                          </div>
+                          {/* Content */}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              background: '#fff1f2', border: '1px solid #fecdd3',
+                              borderRadius: 6, padding: '3px 9px',
+                            }}>
+                              <i className="pi pi-flag-fill" style={{ color: '#ef4444', fontSize: 8 }} />
+                              <span style={{ fontSize: 10, fontWeight: 700, color: '#be123c' }}>Vitran Kendra</span>
+                            </div>
+                          </div>
+                          {/* Dist */}
+                          <div style={{ width: 48, textAlign: 'center', fontSize: 10, fontWeight: 700, color: '#64748b' }}>0 km</div>
+                          {/* Arrival */}
+                          <div style={{ width: 54, textAlign: 'center', fontSize: 10, fontWeight: 800, color: '#6366f1' }}>{req.departureTime}</div>
+                        </div>
+
+                        {timeline.map((item, idx) => {
+                          const isBooth = item.type === 'booth';
+                          const isLast = idx === timeline.length - 1;
+                          return (
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', marginBottom: isLast ? 0 : 10, position: 'relative' }}>
+                              {/* Dot column */}
+                              <div style={{ width: 28, flexShrink: 0, display: 'flex', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
+                                {isBooth ? (
+                                  <div style={{
+                                    width: 11, height: 11, borderRadius: '50%',
+                                    background: '#10b981',
+                                    border: '2.5px solid #fff',
+                                    boxShadow: '0 0 0 2px rgba(16,185,129,0.3)',
+                                  }} />
+                                ) : (
+                                  <div style={{
+                                    width: 9, height: 9, borderRadius: '50%',
+                                    background: '#f59e0b',
+                                    border: '2px solid #fff',
+                                    boxShadow: '0 0 0 2px rgba(245,158,11,0.3)',
+                                  }} />
+                                )}
+                              </div>
+
+                              {/* Content */}
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                {isBooth ? (
+                                  <div>
+                                    <div style={{ fontSize: 11, fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      <span style={{ color: '#6366f1', fontWeight: 800 }}>#{item.boothNo}</span>
+                                      <span style={{ color: '#cbd5e1', margin: '0 4px' }}>·</span>
+                                      {item.village}
+                                    </div>
+                                    <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 1 }}>{item.location}</div>
+                                  </div>
+                                ) : (
+                                  <div style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 4,
+                                    background: '#fffbeb', border: '1px solid #fde68a',
+                                    borderRadius: 5, padding: '2px 7px',
+                                  }}>
+                                    <i className="pi pi-map-marker" style={{ color: '#d97706', fontSize: 8 }} />
+                                    <span style={{ fontSize: 10, fontWeight: 600, color: '#92400e' }}>{item.name}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Dist */}
+                              <div style={{ width: 48, textAlign: 'center' }}>
+                                <span style={{
+                                  fontSize: 10, fontWeight: 700,
+                                  color: isBooth ? '#475569' : '#b45309',
+                                  background: isBooth ? '#f8fafc' : '#fef9c3',
+                                  border: `1px solid ${isBooth ? '#e2e8f0' : '#fde047'}`,
+                                  borderRadius: 4, padding: '1px 4px',
+                                }}>
+                                  {item.distanceKm ? `${item.distanceKm} km` : '—'}
+                                </span>
+                              </div>
+
+                              {/* Arrival */}
+                              <div style={{ width: 54, textAlign: 'center' }}>
+                                {isBooth && item.arrivalTime ? (
+                                  <span style={{ fontSize: 10, fontWeight: 800, color: '#6366f1' }}>
+                                    {item.arrivalTime}
+                                  </span>
+                                ) : (
+                                  <span style={{ fontSize: 10, color: '#cbd5e1' }}>—</span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )];
+            }
+
+            // ── All other roles: one card per vehicle slot (existing logic) ──
+            const reqSlots = slots[req.id] || [];
             const canAllocate = req.status === 'Requisitioned' || req.status === 'Allocated';
 
             return reqSlots.map(slot => {
@@ -545,7 +956,6 @@ export default function ROVehicleAllocation() {
               const poolVehicle       = slot.regNo ? VEHICLE_POOL.find(v => v.regNo === slot.regNo) : null;
               const cardKey           = `${req.id}-slot-${slot.slotIndex}`;
 
-              // Determine card border/stripe based on slot state
               const isConfirmed = slot.confirmed;
               const isPending   = req.status === 'Pending Requisition';
               const cardBorder  = isConfirmed ? 'rgba(16,185,129,0.3)' : isPending ? 'rgba(245,158,11,0.3)' : '#e2e8f0';
@@ -567,13 +977,8 @@ export default function ROVehicleAllocation() {
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 12, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         {req.vehicleType} · <span style={{ color: '#64748b', fontWeight: 500 }}>{req.vehicleSubType}</span>
-                        {req.routeNo && (
-                          <span style={{ background: '#ede9fe', color: '#6d28d9', padding: '2px 7px', borderRadius: 4, fontSize: 9, fontWeight: 800, letterSpacing: '0.03em' }}>
-                            Route {req.routeNo}
-                          </span>
-                        )}
                         {req.sectorNo && !req.routeNo && (
-                          <span style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 6px', borderRadius: 4, fontSize: 9, fontWeight: 700 }}>
+                          <span style={{ background: '#c7d2fe', color: '#4338ca', padding: '2px 6px', borderRadius: 4, fontSize: 9, fontWeight: 700 }}>
                             Sector {req.sectorNo}
                           </span>
                         )}
@@ -594,7 +999,6 @@ export default function ROVehicleAllocation() {
                     {req.remarks && <InfoPill icon="pi pi-comment" text={req.remarks} />}
                   </div>
 
-
                   {/* Confirmed slot view */}
                   {canAllocate && isConfirmed && (
                     <div style={{ padding: '10px 14px' }}>
@@ -605,69 +1009,82 @@ export default function ROVehicleAllocation() {
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: 12, color: '#1e293b' }}>{slot.regNo}</div>
                           <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{slot.driverName} · 📞 {slot.driverContact}</div>
-                          {poolVehicle && <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 1 }}>{poolVehicle.subType} · {poolVehicle.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'}</div>}
+                          {poolVehicle && (
+                            <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 1 }}>
+                              {poolVehicle.subType} · {poolVehicle.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'}
+                            </div>
+                          )}
                         </div>
                         <button onClick={() => handleEditSlot(req.id, slot.slotIndex)} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: 6, color: '#64748b', cursor: 'pointer', padding: '4px 10px', fontSize: 10, fontWeight: 600, outline: 'none' }}>
                           Edit
                         </button>
                       </div>
+                      {poolVehicle?.ownerName && (
+                        <div style={{ marginTop: 12 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Vehicle Owner Details</div>
+                          <div style={{ border: '1px solid #10b981', borderRadius: 8, padding: '8px 12px', background: '#fff' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                              <i className="pi pi-user" style={{ color: '#475569', fontSize: 14 }} />
+                              <span style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>{poolVehicle.ownerName}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <i className="pi pi-phone" style={{ color: '#475569', fontSize: 14 }} />
+                              <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>{poolVehicle.ownerContact}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* Inline slot assignment for Requisitioned + not yet confirmed */}
+                  {/* Inline slot assignment */}
                   {canAllocate && !isConfirmed && (
                     <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ background: '#eef2ff', border: `1px solid #e0e7ff`, borderRadius: 9, padding: '9px 10px' }}>
-                        {/* Fields */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
-                          <div style={{ gridColumn: '1 / -1' }}>
-                            <SlotLabel text="Registration No." />
-                            <Dropdown
-                              value={slot.regNo || null}
-                              options={availableVehicles}
-                              onChange={e => handleRegNoSelect(req.id, slot.slotIndex, e.value)}
-                              placeholder="Select from pool"
-                              className="w-full p-inputtext-sm"
-                              style={{ borderRadius: 8, border: `1.5px solid #e0e7ff`, fontFamily: 'inherit', fontSize: 11 }}
-                              showClear={!!slot.regNo}
-                              filter
-                            />
-                          </div>
-                          <div>
-                            <SlotLabel text="Driver Name" />
-                            <InputText
-                              value={slot.driverName}
-                              onChange={e => updateSlot(req.id, slot.slotIndex, 'driverName', e.target.value)}
-                              placeholder="Driver Name"
-                              className="p-inputtext-sm w-full"
-                              style={{ borderRadius: 8, border: '1px solid #e2e8f0', fontFamily: 'inherit', fontSize: 11 }}
-                            />
-                          </div>
-                          <div>
-                            <SlotLabel text="Contact" />
-                            <InputText
-                              value={slot.driverContact}
-                              onChange={e => updateSlot(req.id, slot.slotIndex, 'driverContact', e.target.value)}
-                              placeholder="Contact No."
-                              className="p-inputtext-sm w-full"
-                              style={{ borderRadius: 8, border: '1px solid #e2e8f0', fontFamily: 'inherit', fontSize: 11 }}
-                            />
-                          </div>
+                      <div style={{ background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 9, padding: '9px 10px' }}>
+                        <div style={{ marginBottom: 6 }}>
+                          <SlotLabel text="Registration No." />
+                          <Dropdown
+                            value={slot.regNo || null}
+                            options={availableVehicles}
+                            onChange={e => handleRegNoSelect(req.id, slot.slotIndex, e.value)}
+                            placeholder="Select from pool"
+                            className="w-full p-inputtext-sm"
+                            style={{ borderRadius: 8, border: '1.5px solid #e0e7ff', fontFamily: 'inherit', fontSize: 11 }}
+                            showClear={!!slot.regNo}
+                            filter
+                          />
                         </div>
                         {poolVehicle && (
-                          <div style={{ display: 'flex', gap: 5, marginBottom: 6, flexWrap: 'wrap' }}>
-                            <InfoPill icon="pi pi-tag"      text={poolVehicle.subType} />
-                            <InfoPill icon="pi pi-building" text={poolVehicle.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'} />
+                          <div style={{ marginBottom: 6 }}>
+                            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                              <InfoPill icon="pi pi-tag" text={poolVehicle.subType} />
+                              <InfoPill icon="pi pi-building" text={poolVehicle.ownership === 'Govt' ? '🏛️ Govt' : '🚗 Private'} />
+                            </div>
+                            {poolVehicle.ownerName && (
+                              <div style={{ marginTop: 8 }}>
+                                <div style={{ fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Vehicle Owner Details</div>
+                                <div style={{ border: '1px solid #10b981', borderRadius: 8, padding: '8px 12px', background: '#fff' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                                    <i className="pi pi-user" style={{ color: '#475569', fontSize: 14 }} />
+                                    <span style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>{poolVehicle.ownerName}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <i className="pi pi-phone" style={{ color: '#475569', fontSize: 14 }} />
+                                    <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>{poolVehicle.ownerContact}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                         <button
                           onClick={() => handleConfirmSlot(req.id, slot.slotIndex)}
                           style={{
                             width: '100%', padding: '8px', borderRadius: 8, border: 'none',
-                            background: `linear-gradient(135deg, #6366f1, #4f46e5)`,
+                            background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
                             color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                            boxShadow: `0 3px 10px rgba(99,102,241,0.3)`, outline: 'none',
+                            boxShadow: '0 3px 10px rgba(99,102,241,0.3)', outline: 'none',
                           }}
                         >
                           <i className="pi pi-check-circle" style={{ fontSize: 12 }} />
@@ -722,3 +1139,4 @@ function InfoPill({ icon, text, color }) {
 function SlotLabel({ text }) {
   return <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{text}</div>;
 }
+

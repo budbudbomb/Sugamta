@@ -46,18 +46,6 @@ export default function Sidebar({ activeScreen, setActiveScreen, collapsed, setC
       description: 'Assign magistrates to sectors'
     },
     {
-      id: 'vehicle-acquisition',
-      title: 'Vehicle Acquisition',
-      icon: 'pi pi-car',
-      description: 'Departmental & private logs'
-    },
-    {
-      id: 'vehicle-allocation',
-      title: 'Vehicle Allocation',
-      icon: 'pi pi-directions',
-      description: 'Match vehicles to route'
-    },
-    {
       id: 'transit-log',
       title: 'Transit Log',
       icon: 'pi pi-history',
