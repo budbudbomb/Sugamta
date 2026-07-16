@@ -6,6 +6,7 @@ import ROVehicleAllocation from './screens/ROVehicleAllocation';
 import Dashboard from './screens/Dashboard';
 import VehicleTracking from './screens/VehicleTracking';
 import VehicleRequisition from './screens/VehicleRequisition';
+import OfficialAppointment from './screens/OfficialAppointment';
 import {
   SectorOfficerAppointment,
   SectorMagistrateAppointment,
@@ -34,9 +35,9 @@ function App() {
       case 'vehicle-requisition':
         return <VehicleRequisition />;
       case 'sector-officer':
-        return <SectorOfficerAppointment onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
+        return <OfficialAppointment initialRole="so" />;
       case 'sector-magistrate':
-        return <SectorMagistrateAppointment onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
+        return <OfficialAppointment initialRole="sm" />;
       case 'vehicle-acquisition':
         return <VehicleAcquisition onNext={(nextScreen) => setActiveScreen(nextScreen)} />;
       case 'vehicle-allocation':

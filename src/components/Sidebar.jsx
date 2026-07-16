@@ -35,15 +35,9 @@ export default function Sidebar({ activeScreen, setActiveScreen, collapsed, setC
     },
     {
       id: 'sector-officer',
-      title: 'Sector Officer Appt.',
+      title: 'Officer Appointment',
       icon: 'pi pi-user-edit',
-      description: 'Assign blocks & booths'
-    },
-    {
-      id: 'sector-magistrate',
-      title: 'Sector Magistrate Appt.',
-      icon: 'pi pi-briefcase',
-      description: 'Assign magistrates to sectors'
+      description: 'ARO, SO, SM, FST, VST appointments'
     },
     {
       id: 'transit-log',
